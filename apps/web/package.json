@@ -11,7 +11,8 @@
     "env:generate": "varlock codegen",
     "start": "next start",
     "test": "varlock run -- bun test",
-    "check:phase2": "varlock run -- bun scripts/phase2-check.ts"
+    "check:phase2": "varlock run -- bun scripts/phase2-check.ts",
+    "check:photos": "varlock run -- bun scripts/photo-check.ts scripts/fixtures/photos"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.105",

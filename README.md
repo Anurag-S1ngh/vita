@@ -42,6 +42,7 @@ All model calls go to **DeepSeek V4.1 Flash** (OpenCode Go endpoint, OpenAI-comp
 | `check:phase0`: teach-back scoring on 15 answers (EN, HI, Hinglish, ES, VI, garbled speech-to-text) | 15/15 match; **0 missed dangerous** |
 | `check:phase2`: "I'll stop the water pill if she's dizzy" (EN/HI/ES, 5 runs each) | **15/15 flagged dangerous** |
 | `check:phase3`: Ask Vita, 10 in-document + 10 out-of-document questions | 10/10 answered with citation; **10/10 refused** |
+| `check:photos`: phone-photo-like images (tilt, perspective, shadow, blur, noise, low-quality JPEG), 6 photos × 3 runs: all medicines, **exact doses**, stopped medicines, signs, phone | **18/18** |
 | Translation, 3 sheets × Hindi/Spanish/Vietnamese | 154/156 passed checks; 2 fell back to English |
 
 These are small, synthetic test sets, not a clinical validation.
@@ -57,7 +58,7 @@ These are small, synthetic test sets, not a clinical validation.
 
 ### Known limitations
 
-- Tested on clean synthetic sheets only. Real phone photos (glare, folds, handwriting) are untested.
+- Tested on synthetic sheets, both clean and with simulated phone-photo damage (`scripts/fixtures/make-photos.py`). Real photos with glare, folds or handwriting are untested.
 - Voice answers use the browser's speech recognition. That works in Chrome and Safari, but not in every browser (Vita falls back to typing). Read-aloud depends on the device having a voice for the language.
 - The rate limit is in-memory, per server instance.
 - The nurse summary is English only. Language list: 25 languages.
@@ -102,5 +103,6 @@ bun run test           # unit tests (parsers, validators, picking)
 bun run check:phase0   # extraction + teach-back scoring gate
 bun run check:phase2   # water-pill danger gate
 bun run check:phase3   # Ask Vita answer/refuse gate
+bun run check:photos   # extraction on simulated phone photos
 ```
 
