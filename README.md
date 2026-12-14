@@ -65,11 +65,12 @@ These are small, synthetic test sets, not a clinical validation.
 
 ## Tech stack
 
-Better-T-Stack monorepo: **Next.js 16** (App Router, server actions, React Compiler), **TypeScript**, **Tailwind v4** + shared UI package, **Vercel AI SDK 7** with `@ai-sdk/openai-compatible`, **zod** validation at every server action, **varlock** for typed env, **Biome/Ultracite** lint, **Turborepo**, **Bun**. Browser Web Speech API for speech in and out.
+Better-T-Stack monorepo: **Next.js 16** (App Router, route handlers, React Compiler), **TypeScript**, **Tailwind v4** + shared UI package, **Vercel AI SDK 7** with `@ai-sdk/openai-compatible`, **zod** validation on every AI call, **varlock** for typed env, **Biome/Ultracite** lint, **Turborepo**, **Bun**. Browser Web Speech API for speech in and out.
 
 ```
 apps/web/src
-├─ app/actions.ts        server actions: validate input, rate limit, call lib
+├─ app/actions.ts        validate input, rate limit, call lib
+├─ app/api/vita/         POST /api/vita/<step>: abortable fetch with timeout + one retry
 ├─ app/page.tsx          step flow: upload → review → listen → teach/summary/ask/card
 ├─ components/vita/      one component per step
 └─ lib/

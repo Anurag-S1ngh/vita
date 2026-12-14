@@ -9,7 +9,7 @@ import {
 	Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Footer } from "@/components/footer";
+import { AppFooter, Footer } from "@/components/footer";
 import Header from "@/components/header";
 import { About, aboutSections } from "@/components/vita/about";
 import { AskStep } from "@/components/vita/ask-step";
@@ -191,7 +191,15 @@ export default function Home() {
 					</div>
 				)}
 			</main>
-			<Footer />
+			{isStart ? (
+				<Footer />
+			) : (
+				<AppFooter
+					lang={pageLang}
+					note={t(session.ui, "emergency")}
+					tagline={t(session.ui, "footerTagline")}
+				/>
+			)}
 		</>
 	);
 }

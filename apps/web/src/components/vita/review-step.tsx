@@ -5,7 +5,7 @@ import { Label } from "@vita/ui/components/label";
 import { Textarea } from "@vita/ui/components/textarea";
 import { ArrowRight, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
-import { translateDischarge } from "@/app/actions";
+import type { translateDischarge } from "@/app/actions";
 import {
 	groupItems,
 	sectionId,
@@ -18,11 +18,13 @@ import {
 	PageIntro,
 	Pending,
 } from "@/components/vita/ui";
-import { callAction, connectionLost } from "@/lib/browser";
+import { callApi, connectionLost } from "@/lib/browser";
 import type { Discharge, ItemCategory } from "@/lib/extract";
 import type { VitaSession } from "@/lib/session";
 import { languages } from "@/lib/session";
 import type { ReadingLevel } from "@/lib/translate";
+
+const TRANSLATE_TIMEOUT_MS = 75_000;
 
 interface ReviewStepProps {
 	onChange: (patch: Partial<VitaSession>) => void;
@@ -83,23 +85,26 @@ export const ReviewStep = ({
 	const translate = () =>
 		startTransition(async () => {
 			setError(null);
-			const result = await callAction(
-				() =>
-					translateDischarge({
-						items: [
-							...discharge.items
-								.filter((item) => item.sourceText.trim())
-								.map((item) => ({ id: item.id, text: withAction(item) })),
-							...sections.map((section) => ({
-								id: sectionId(section.category),
-								text: section.title,
-							})),
-						],
-						language: session.language,
-						level: session.level,
-						sessionId: session.id,
-					}),
-				120_000
+			const result = await callApi<
+				Awaited<ReturnType<typeof translateDischarge>>
+			>(
+				"translate",
+				{
+					items: [
+						...discharge.items
+							.filter((item) => item.sourceText.trim())
+							.map((item) => ({ id: item.id, text: withAction(item) })),
+						...sections.map((section) => ({
+							id: sectionId(section.category),
+							text: section.title,
+						})),
+					],
+					language: session.language,
+					level: session.level,
+					sessionId: session.id,
+				},
+				// Usually 20–50s. A dropped request never settles, so retry well before 2 minutes.
+				TRANSLATE_TIMEOUT_MS
 			).catch(() => connectionLost);
 			if (result.ok) {
 				onTranslated(result.data.translations, result.data.ui);

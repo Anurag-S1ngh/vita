@@ -37,6 +37,41 @@ const columns: { links: FooterLink[]; title: string }[] = [
 	},
 ];
 
+/**
+ * App screens get a compact footer in the caregiver's language; the start
+ * page's link columns point at its own sections, which don't exist there.
+ */
+export const AppFooter = ({
+	lang,
+	note,
+	tagline,
+}: {
+	lang?: string;
+	note: string;
+	tagline: string;
+}) => (
+	<footer className="print:hidden" lang={lang}>
+		<div className="text-taupe mx-auto flex w-full max-w-[46rem] flex-col gap-4 border-t px-4 pt-8 pb-10 text-sm sm:flex-row sm:items-start sm:justify-between sm:px-6">
+			<div className="flex flex-col gap-2">
+				<Wordmark className="text-[1.625rem]" />
+				<p className="max-w-[18rem]">{tagline}</p>
+			</div>
+			<div className="flex flex-col gap-2 sm:items-end sm:text-right">
+				<p className="max-w-[22rem]">{note}</p>
+				<a
+					className="text-heading hover:text-taupe w-fit rounded-sm font-medium transition-colors duration-200"
+					href={REPO_URL}
+					lang="en"
+					rel="noopener noreferrer"
+					target="_blank"
+				>
+					GitHub
+				</a>
+			</div>
+		</div>
+	</footer>
+);
+
 export const Footer = () => (
 	<footer className="print:hidden" lang="en">
 		<div className="mx-auto w-full max-w-[900px] px-4 pt-20 pb-10 sm:px-8">

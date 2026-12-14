@@ -25,7 +25,7 @@ Photograph hospital discharge papers. Vita explains them in simple words in your
 
 ## 3. AI implementation
 
-- **Model:** DeepSeek V4.1 Flash (vision + text) through an OpenAI-compatible endpoint, called with the Vercel AI SDK from Next.js server actions. Low reasoning effort.
+- **Model:** DeepSeek V4.1 Flash (vision + text) through an OpenAI-compatible endpoint, called with the Vercel AI SDK from a Next.js route handler. Low reasoning effort.
 - **Reading:** a two-step pipeline. A vision transcription first, then line labelling as `N|category`. Code copies instruction text and phone numbers verbatim from the transcription, so the model cannot invent them. (A single image-to-JSON call was unstable in testing: 0–56 items for the same sheet, and it invented phone numbers.)
 - **Translation:** one call per instruction returns `{simple, backTranslation}`. Code rejects outputs that drop any number (dose, limit, 911) or leak model chatter, retries up to 3 times, and otherwise shows the original English with a notice.
 - **Teach-back:** code picks up to 6 items by risk. The model writes questions in the caregiver's language and scores answers in any language, or code-switched, as understood, partial, misunderstood or dangerous. When unsure, it leans to dangerous.

@@ -5,7 +5,7 @@ import { Label } from "@vita/ui/components/label";
 import { Textarea } from "@vita/ui/components/textarea";
 import { Loader2, Mic, MicOff, Quote, Send, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { askVita } from "@/app/actions";
+import type { askVita } from "@/app/actions";
 import {
 	ErrorNotice,
 	FinePrint,
@@ -14,7 +14,7 @@ import {
 	PhoneLink,
 } from "@/components/vita/ui";
 import {
-	callAction,
+	callApi,
 	canRecognizeSpeech,
 	connectionLost,
 	recognizeSpeech,
@@ -65,14 +65,14 @@ export const AskStep = ({ session, onChange }: AskStepProps) => {
 	const ask = () =>
 		startTransition(async () => {
 			setError(null);
-			const result = await callAction(
-				() =>
-					askVita({
-						question,
-						lines: discharge.lines,
-						language: session.language,
-						sessionId: session.id,
-					}),
+			const result = await callApi<Awaited<ReturnType<typeof askVita>>>(
+				"ask",
+				{
+					question,
+					lines: discharge.lines,
+					language: session.language,
+					sessionId: session.id,
+				},
 				30_000
 			).catch(() => connectionLost);
 			if (!result.ok) {
@@ -168,7 +168,7 @@ export const AskStep = ({ session, onChange }: AskStepProps) => {
 					dir="auto"
 					id="question"
 					onChange={(event) => setQuestion(event.target.value)}
-					placeholder="e.g. Can she take Tylenol with this?"
+					placeholder={t(ui, "askPlaceholder")}
 					value={question}
 				/>
 				{error ? <ErrorNotice message={error} /> : null}

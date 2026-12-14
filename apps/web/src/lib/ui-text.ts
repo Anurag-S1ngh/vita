@@ -47,6 +47,7 @@ export const uiText = {
 		"Vita answers only from your discharge papers and shows where it found the answer. If your papers don't say, Vita will tell you to call your care team.",
 	askLabel: "Your question",
 	askButton: "Ask Vita",
+	askPlaceholder: "e.g. Can she take Tylenol with this?",
 	askRefusal:
 		"Your discharge papers don't answer this, so Vita won't guess. Please ask your care team.",
 	fromPapers: "From your papers:",
@@ -56,6 +57,7 @@ export const uiText = {
 		"In an emergency, call 911. Vita is a communication aid, not medical advice.",
 	cardIntro: "Print this page and keep it where everyone can see it.",
 	print: "Print",
+	footerTagline: "Discharge instructions, in words your family understands.",
 } as const;
 
 export type UiKey = keyof typeof uiText;

@@ -4,10 +4,10 @@ import { buttonVariants } from "@vita/ui/components/button";
 import { cn } from "@vita/ui/lib/utils";
 import { ArrowRight, Camera, ImageUp } from "lucide-react";
 import { useState, useTransition } from "react";
-import { readDischarge } from "@/app/actions";
+import type { readDischarge } from "@/app/actions";
 import { Preview } from "@/components/vita/preview";
 import { ErrorNotice, Pending } from "@/components/vita/ui";
-import { callAction, connectionLost, shrinkImage } from "@/lib/browser";
+import { callApi, connectionLost, shrinkImage } from "@/lib/browser";
 import type { Discharge } from "@/lib/extract";
 
 const samples = [
@@ -36,9 +36,11 @@ export const UploadStep = ({
 			setError(null);
 			const body = new FormData();
 			body.set("image", await shrinkImage(image), "discharge.jpg");
-			const result = await callAction(() => readDischarge(body), 90_000).catch(
-				() => connectionLost
-			);
+			const result = await callApi<Awaited<ReturnType<typeof readDischarge>>>(
+				"read",
+				body,
+				90_000
+			).catch(() => connectionLost);
 			if (result.ok) {
 				onRead(result.data);
 			} else {

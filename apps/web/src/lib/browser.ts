@@ -99,20 +99,35 @@ export const recognizeSpeech = (
 };
 
 /**
- * Calls a server action with a timeout and one automatic retry. On Vercel a
- * request occasionally drops (status 0) and never settles; a retry succeeds.
+ * Posts to an AI step at /api/vita/<action> with a timeout and one automatic
+ * retry. On Vercel a request occasionally drops and never settles; aborting it
+ * frees the connection so the retry is really sent. (Server actions can't be
+ * aborted and run one at a time, so a retry would queue behind the hung call.)
  */
-export const callAction = async <T>(
-	run: () => Promise<T>,
+export const callApi = async <T>(
+	action: "read" | "translate" | "questions" | "score" | "ask",
+	body: FormData | object,
 	timeoutMs: number
 ): Promise<T> => {
-	const once = () =>
-		Promise.race([
-			run(),
-			new Promise<never>((_, reject) =>
-				setTimeout(() => reject(new Error("timeout")), timeoutMs)
-			),
-		]);
+	const isForm = body instanceof FormData;
+	const once = async () => {
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), timeoutMs);
+		try {
+			const response = await fetch(`/api/vita/${action}`, {
+				method: "POST",
+				body: isForm ? body : JSON.stringify(body),
+				headers: isForm ? undefined : { "content-type": "application/json" },
+				signal: controller.signal,
+			});
+			if (response.status >= 500) {
+				throw new Error(`Server error ${response.status}`);
+			}
+			return (await response.json()) as T;
+		} finally {
+			clearTimeout(timer);
+		}
+	};
 	try {
 		return await once();
 	} catch {

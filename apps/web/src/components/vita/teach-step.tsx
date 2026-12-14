@@ -5,12 +5,12 @@ import { Label } from "@vita/ui/components/label";
 import { Textarea } from "@vita/ui/components/textarea";
 import { CheckCircle2, Loader2, Mic, MicOff, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { prepareQuestions, scoreAnswer } from "@/app/actions";
+import type { prepareQuestions, scoreAnswer } from "@/app/actions";
 import { withAction } from "@/components/vita/sections";
 import { TeachResult } from "@/components/vita/teach-result";
 import { ErrorNotice, Notice, PageIntro, Pending } from "@/components/vita/ui";
 import {
-	callAction,
+	callApi,
 	canRecognizeSpeech,
 	connectionLost,
 	recognizeSpeech,
@@ -40,13 +40,13 @@ const LoadQuestions = ({ session, onChange }: TeachStepProps) => {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-runs only when the user retries
 	useEffect(() => {
 		const picked = pickTeachBackItems((session.discharge as Discharge).items);
-		callAction(
-			() =>
-				prepareQuestions({
-					items: picked.map((p) => ({ id: p.id, text: withAction(p) })),
-					language: session.language,
-					sessionId: session.id,
-				}),
+		callApi<Awaited<ReturnType<typeof prepareQuestions>>>(
+			"questions",
+			{
+				items: picked.map((p) => ({ id: p.id, text: withAction(p) })),
+				language: session.language,
+				sessionId: session.id,
+			},
 			QUESTIONS_TIMEOUT_MS
 		)
 			.catch(() => connectionLost)
@@ -215,14 +215,14 @@ export const TeachStep = ({ session, onChange }: TeachStepProps) => {
 				return;
 			}
 			setError(null);
-			const result = await callAction(
-				() =>
-					scoreAnswer({
-						instruction: withAction(item),
-						question,
-						answer,
-						sessionId: session.id,
-					}),
+			const result = await callApi<Awaited<ReturnType<typeof scoreAnswer>>>(
+				"score",
+				{
+					instruction: withAction(item),
+					question,
+					answer,
+					sessionId: session.id,
+				},
 				30_000
 			).catch(() => connectionLost);
 			if (!result.ok) {
