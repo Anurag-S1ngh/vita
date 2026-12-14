@@ -20,6 +20,7 @@ import { UploadStep } from "@/components/vita/upload-step";
 import type { Step, VitaSession } from "@/lib/session";
 import {
 	clearSession,
+	languages,
 	loadSession,
 	newSession,
 	saveSession,
@@ -61,9 +62,14 @@ export default function Home() {
 	};
 
 	const back = previousStep[session.step];
+	const uiLang = languages.find((l) => l.name === session.language)?.code;
 
 	return (
-		<main className="container mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
+		<main
+			className="container mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6"
+			// Screen readers should use the caregiver's language once the UI is translated.
+			lang={Object.keys(session.ui).length > 0 ? uiLang : undefined}
+		>
 			{session.step === "upload" ? null : (
 				<nav className="flex items-center justify-between print:hidden">
 					{back ? (
@@ -71,7 +77,11 @@ export default function Home() {
 							<ArrowLeft aria-hidden /> {t(session.ui, "back")}
 						</Button>
 					) : null}
-					<Button onClick={deleteAll} variant="destructive">
+					<Button
+						className="text-red-700 dark:text-red-400"
+						onClick={deleteAll}
+						variant="destructive"
+					>
 						<Trash2 aria-hidden /> {t(session.ui, "deleteAll")}
 					</Button>
 				</nav>

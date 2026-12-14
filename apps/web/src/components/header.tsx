@@ -5,7 +5,7 @@ import { ModeToggle } from "./mode-toggle";
 
 export default function Header() {
 	return (
-		<div className="print:hidden">
+		<header className="print:hidden">
 			<div className="flex flex-row items-center justify-between px-2 py-1">
 				<Link className="text-xl font-semibold" href="/">
 					Vita
@@ -15,6 +15,6 @@ export default function Header() {
 				</div>
 			</div>
 			<hr />
-		</div>
+		</header>
 	);
 }
