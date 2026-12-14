@@ -12,6 +12,7 @@ import {
 	sections,
 	withAction,
 } from "@/components/vita/sections";
+import { callAction, connectionLost } from "@/lib/browser";
 import type { Discharge, ItemCategory } from "@/lib/extract";
 import type { VitaSession } from "@/lib/session";
 import { languages } from "@/lib/session";
@@ -76,20 +77,24 @@ export const ReviewStep = ({
 	const translate = () =>
 		startTransition(async () => {
 			setError(null);
-			const result = await translateDischarge({
-				items: [
-					...discharge.items
-						.filter((item) => item.sourceText.trim())
-						.map((item) => ({ id: item.id, text: withAction(item) })),
-					...sections.map((section) => ({
-						id: sectionId(section.category),
-						text: section.title,
-					})),
-				],
-				language: session.language,
-				level: session.level,
-				sessionId: session.id,
-			});
+			const result = await callAction(
+				() =>
+					translateDischarge({
+						items: [
+							...discharge.items
+								.filter((item) => item.sourceText.trim())
+								.map((item) => ({ id: item.id, text: withAction(item) })),
+							...sections.map((section) => ({
+								id: sectionId(section.category),
+								text: section.title,
+							})),
+						],
+						language: session.language,
+						level: session.level,
+						sessionId: session.id,
+					}),
+				120_000
+			).catch(() => connectionLost);
 			if (result.ok) {
 				onTranslated(result.data.translations, result.data.ui);
 			} else {

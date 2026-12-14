@@ -7,7 +7,9 @@ import { Loader2, Mic, MicOff, Phone, Send, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { askVita } from "@/app/actions";
 import {
+	callAction,
 	canRecognizeSpeech,
+	connectionLost,
 	recognizeSpeech,
 	speak,
 	stopSpeaking,
@@ -58,12 +60,16 @@ export const AskStep = ({ session, onChange }: AskStepProps) => {
 	const ask = () =>
 		startTransition(async () => {
 			setError(null);
-			const result = await askVita({
-				question,
-				lines: discharge.lines,
-				language: session.language,
-				sessionId: session.id,
-			});
+			const result = await callAction(
+				() =>
+					askVita({
+						question,
+						lines: discharge.lines,
+						language: session.language,
+						sessionId: session.id,
+					}),
+				30_000
+			).catch(() => connectionLost);
 			if (!result.ok) {
 				setError(result.error);
 				return;

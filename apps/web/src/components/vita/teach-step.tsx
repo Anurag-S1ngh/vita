@@ -9,7 +9,9 @@ import { prepareQuestions, scoreAnswer } from "@/app/actions";
 import { withAction } from "@/components/vita/sections";
 import { TeachResult } from "@/components/vita/teach-result";
 import {
+	callAction,
 	canRecognizeSpeech,
+	connectionLost,
 	recognizeSpeech,
 	speak,
 	stopSpeaking,
@@ -21,7 +23,7 @@ import { pickTeachBackItems } from "@/lib/teach-back";
 import type { UiTranslations } from "@/lib/ui-text";
 import { t } from "@/lib/ui-text";
 
-const QUESTIONS_TIMEOUT_MS = 45_000;
+const QUESTIONS_TIMEOUT_MS = 30_000;
 
 interface TeachStepProps {
 	onChange: (patch: Partial<VitaSession>) => void;
@@ -46,25 +48,20 @@ const LoadQuestions = ({ session, onChange }: TeachStepProps) => {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-runs only when the user retries
 	useEffect(() => {
 		const picked = pickTeachBackItems((session.discharge as Discharge).items);
-		// A request lost in transit never settles; time out so the user can retry.
-		const timeout = new Promise<never>((_, reject) =>
-			setTimeout(() => reject(new Error("timeout")), QUESTIONS_TIMEOUT_MS)
-		);
-		Promise.race([
-			prepareQuestions({
-				items: picked.map((p) => ({ id: p.id, text: withAction(p) })),
-				language: session.language,
-				sessionId: session.id,
-			}),
-			timeout,
-		])
+		callAction(
+			() =>
+				prepareQuestions({
+					items: picked.map((p) => ({ id: p.id, text: withAction(p) })),
+					language: session.language,
+					sessionId: session.id,
+				}),
+			QUESTIONS_TIMEOUT_MS
+		)
+			.catch(() => connectionLost)
 			.then((result) =>
 				result.ok
 					? onChange({ questions: result.data })
 					: setError(result.error)
-			)
-			.catch(() =>
-				setError("Could not prepare the questions. Please try again.")
 			);
 	}, [attempt]);
 
@@ -225,12 +222,16 @@ export const TeachStep = ({ session, onChange }: TeachStepProps) => {
 				return;
 			}
 			setError(null);
-			const result = await scoreAnswer({
-				instruction: withAction(item),
-				question,
-				answer,
-				sessionId: session.id,
-			});
+			const result = await callAction(
+				() =>
+					scoreAnswer({
+						instruction: withAction(item),
+						question,
+						answer,
+						sessionId: session.id,
+					}),
+				30_000
+			).catch(() => connectionLost);
 			if (!result.ok) {
 				setError(result.error);
 				return;

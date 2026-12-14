@@ -97,3 +97,30 @@ export const recognizeSpeech = (
 	recognizer.start();
 	return () => recognizer.stop();
 };
+
+/**
+ * Calls a server action with a timeout and one automatic retry. On Vercel a
+ * request occasionally drops (status 0) and never settles; a retry succeeds.
+ */
+export const callAction = async <T>(
+	run: () => Promise<T>,
+	timeoutMs: number
+): Promise<T> => {
+	const once = () =>
+		Promise.race([
+			run(),
+			new Promise<never>((_, reject) =>
+				setTimeout(() => reject(new Error("timeout")), timeoutMs)
+			),
+		]);
+	try {
+		return await once();
+	} catch {
+		return await once();
+	}
+};
+
+export const connectionLost = {
+	ok: false,
+	error: "Connection problem. Please check your internet and try again.",
+} as const;

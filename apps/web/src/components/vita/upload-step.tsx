@@ -4,7 +4,7 @@ import { Button } from "@vita/ui/components/button";
 import { Camera, FileImage, Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { readDischarge } from "@/app/actions";
-import { shrinkImage } from "@/lib/browser";
+import { callAction, connectionLost, shrinkImage } from "@/lib/browser";
 import type { Discharge } from "@/lib/extract";
 
 const samples = [
@@ -26,7 +26,9 @@ export const UploadStep = ({
 			setError(null);
 			const body = new FormData();
 			body.set("image", await shrinkImage(image), "discharge.jpg");
-			const result = await readDischarge(body);
+			const result = await callAction(() => readDischarge(body), 90_000).catch(
+				() => connectionLost
+			);
 			if (result.ok) {
 				onRead(result.data);
 			} else {
