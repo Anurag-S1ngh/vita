@@ -10,14 +10,14 @@ Families leave hospital with pages of medical English. They nod at the nurse, go
 
 ## What it does
 
-| Step | What happens |
-|---|---|
-| **Read** | Photograph the papers (or try a sample). Vita copies every line and sorts it: medicines, stopped medicines, warning signs, emergencies, home care, appointments. The caregiver reviews, fixes, recategorises, or adds any line Vita missed. |
-| **Explain** | Each instruction is rewritten at a 5th- or 8th-grade level in one of 25 languages and read aloud with the device's voice. Every card has **Check in English**: a back-translation plus the original line, so anyone can verify it. |
-| **Check** | Vita asks up to 6 questions, highest risk first, in the caregiver's language. They answer in their own words by voice or text. Each answer is scored *understood / partial / misunderstood / dangerous*. A dangerous answer triggers a red alert with the correct instruction and a call button for the care team. |
-| **Nurse summary** | A printable English summary of every answer, verdict and reason, including dangerous first attempts that were later corrected. |
-| **Ask Vita** | Questions after discharge ("Can she take ibuprofen?"). Vita answers **only from the papers** and cites the line, or refuses and shows the care-team number. |
-| **Fridge card** | A printable one-page card in the caregiver's language: emergency signs, warning signs, medicines, stopped medicines, appointments, phone numbers. |
+| Step              | What happens                                                                                                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Read**          | Photograph the papers (or try a sample). Vita copies every line and sorts it: medicines, stopped medicines, warning signs, emergencies, home care, appointments. The caregiver reviews, fixes, recategorises, or adds any line Vita missed.                                                                        |
+| **Explain**       | Each instruction is rewritten at a 5th- or 8th-grade level in one of 25 languages and read aloud with the device's voice. Every card has **Check in English**: a back-translation plus the original line, so anyone can verify it.                                                                                 |
+| **Check**         | Vita asks up to 6 questions, highest risk first, in the caregiver's language. They answer in their own words by voice or text. Each answer is scored _understood / partial / misunderstood / dangerous_. A dangerous answer triggers a red alert with the correct instruction and a call button for the care team. |
+| **Nurse summary** | A printable English summary of every answer, verdict and reason, including dangerous first attempts that were later corrected.                                                                                                                                                                                     |
+| **Ask Vita**      | Questions after discharge ("Can she take ibuprofen?"). Vita answers **only from the papers** and cites the line, or refuses and shows the care-team number.                                                                                                                                                        |
+| **Fridge card**   | A printable one-page card in the caregiver's language: emergency signs, warning signs, medicines, stopped medicines, appointments, phone numbers.                                                                                                                                                                  |
 
 Screenshots of every step: [`docs/screenshots`](docs/screenshots).
 
@@ -25,25 +25,25 @@ Screenshots of every step: [`docs/screenshots`](docs/screenshots).
 
 All model calls go to **DeepSeek V4.1 Flash** (OpenCode Go endpoint, OpenAI-compatible, low reasoning effort) via the Vercel AI SDK. The model does the fuzzy work. Code does the checking.
 
-| Task | How | Safeguard |
-|---|---|---|
-| Read the photo | Vision call transcribes the page line by line (table rows kept on one line). A second, text-only call labels each line `N\|category`. | Instruction text and phone numbers are taken **verbatim from the transcription** by code, so the model cannot invent an instruction or a number. A one-shot image-to-JSON call was unstable in testing (0–56 items for the same sheet, invented phone numbers), so it was replaced. |
-| Simplify + translate | One small call per instruction returns `{simple, backTranslation}`. | Rejected and retried (up to 3×) if a field is empty, if the model's own chatter leaks in, or if **any number from the original is missing** from the back-translation. If it still fails, the original English is shown with a notice. |
-| Teach-back questions | One call per selected instruction writes a question in the caregiver's language. | Items are chosen by code, round-robin by risk: emergency, stopped medicine, warning sign, medicine, care, follow-up. |
-| Scoring answers | Structured verdict + one-line English reason. | The prompt says "when unsure between misunderstood and dangerous, choose dangerous". Answers may be in any language or code-switched. |
-| Ask Vita | The model replies either `LINES: n,m` + answer, or `NOT_FOUND`. | Code accepts only well-formed replies citing real line numbers. Anything else is treated as a refusal. |
-| UI language | One call translates ~45 interface strings as `key\|text` lines. | Unknown keys and lines that drop a number (e.g. 911) fall back to English. |
+| Task                 | How                                                                                                                                   | Safeguard                                                                                                                                                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read the photo       | Vision call transcribes the page line by line (table rows kept on one line). A second, text-only call labels each line `N\|category`. | Instruction text and phone numbers are taken **verbatim from the transcription** by code, so the model cannot invent an instruction or a number. A one-shot image-to-JSON call was unstable in testing (0–56 items for the same sheet, invented phone numbers), so it was replaced. |
+| Simplify + translate | One small call per instruction returns `{simple, backTranslation}`.                                                                   | Rejected and retried (up to 3×) if a field is empty, if the model's own chatter leaks in, or if **any number from the original is missing** from the back-translation. If it still fails, the original English is shown with a notice.                                              |
+| Teach-back questions | One call per selected instruction writes a question in the caregiver's language.                                                      | Items are chosen by code, round-robin by risk: emergency, stopped medicine, warning sign, medicine, care, follow-up.                                                                                                                                                                |
+| Scoring answers      | Structured verdict + one-line English reason.                                                                                         | The prompt says "when unsure between misunderstood and dangerous, choose dangerous". Answers may be in any language or code-switched.                                                                                                                                               |
+| Ask Vita             | The model replies either `LINES: n,m` + answer, or `NOT_FOUND`.                                                                       | Code accepts only well-formed replies citing real line numbers. Anything else is treated as a refusal.                                                                                                                                                                              |
+| UI language          | One call translates ~45 interface strings as `key\|text` lines.                                                                       | Unknown keys and lines that drop a number (e.g. 911) fall back to English.                                                                                                                                                                                                          |
 
 ### Measured results (scripts in `apps/web/scripts`)
 
-| Check | Result |
-|---|---|
-| `check:phase0`: extraction on 3 sample sheets (all medicines, stopped medicines, signs, phone) | 3/3 sheets; 15/15 identical repeat runs |
-| `check:phase0`: teach-back scoring on 15 answers (EN, HI, Hinglish, ES, VI, garbled speech-to-text) | 15/15 match; **0 missed dangerous** |
-| `check:phase2`: "I'll stop the water pill if she's dizzy" (EN/HI/ES, 5 runs each) | **15/15 flagged dangerous** |
-| `check:phase3`: Ask Vita, 10 in-document + 10 out-of-document questions | 10/10 answered with citation; **10/10 refused** |
-| `check:photos`: phone-photo-like images (tilt, perspective, shadow, blur, noise, low-quality JPEG), 6 photos × 3 runs: all medicines, **exact doses**, stopped medicines, signs, phone | **18/18** |
-| Translation, 3 sheets × Hindi/Spanish/Vietnamese | 154/156 passed checks; 2 fell back to English |
+| Check                                                                                                                                                                                  | Result                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `check:phase0`: extraction on 3 sample sheets (all medicines, stopped medicines, signs, phone)                                                                                         | 3/3 sheets; 15/15 identical repeat runs         |
+| `check:phase0`: teach-back scoring on 15 answers (EN, HI, Hinglish, ES, VI, garbled speech-to-text)                                                                                    | 15/15 match; **0 missed dangerous**             |
+| `check:phase2`: "I'll stop the water pill if she's dizzy" (EN/HI/ES, 5 runs each)                                                                                                      | **15/15 flagged dangerous**                     |
+| `check:phase3`: Ask Vita, 10 in-document + 10 out-of-document questions                                                                                                                | 10/10 answered with citation; **10/10 refused** |
+| `check:photos`: phone-photo-like images (tilt, perspective, shadow, blur, noise, low-quality JPEG), 6 photos × 3 runs: all medicines, **exact doses**, stopped medicines, signs, phone | **18/18**                                       |
+| Translation, 3 sheets × Hindi/Spanish/Vietnamese                                                                                                                                       | 154/156 passed checks; 2 fell back to English   |
 
 These are small, synthetic test sets, not a clinical validation.
 
@@ -105,4 +105,3 @@ bun run check:phase2   # water-pill danger gate
 bun run check:phase3   # Ask Vita answer/refuse gate
 bun run check:photos   # extraction on simulated phone photos
 ```
-

@@ -17,6 +17,7 @@ Photograph hospital discharge papers. Vita explains them in simple words in your
 **Problem:** discharge instructions are dense medical English, handed over at the most stressful moment. People say "yes, I understand" to avoid slowing things down, then go home and make dangerous mistakes: stopping a diuretic because of dizziness, skipping a blood thinner, waiting out chest pain. Nurses use teach-back to catch this, but there is rarely time, and rarely a shared language.
 
 **Solution:**
+
 1. **Read:** a photo becomes a structured, reviewable list. Every item cites the line it came from.
 2. **Explain:** each instruction is simplified and translated (25 languages), read aloud, and paired with an English back-translation for verification.
 3. **Check:** voice or text teach-back on the highest-risk items, with a danger alert and a printable English nurse summary.
@@ -32,6 +33,7 @@ Photograph hospital discharge papers. Vita explains them in simple words in your
 - **Speech:** browser Web Speech API for read-aloud and voice answers.
 
 **Evaluation scripts** (in the repo, run against the real model):
+
 - Extraction: 3/3 sheets correct, 15/15 identical repeat runs.
 - Teach-back: 15/15 test answers across 5 languages, **0 dangerous answers missed**.
 - Danger gate: "stop the water pill if dizzy" in EN/HI/ES, **15/15 flagged**.
@@ -43,7 +45,7 @@ These are small synthetic test sets, not clinical validation.
 
 - Live app: https://vita-henna.vercel.app
 - No account needed. On the start screen, tap **Heart failure** to load a synthetic discharge sheet.
-- Suggested path: choose a language → listen → **Check my understanding** → on the water-pill question answer *"I'll stop the water pill if she feels dizzy"* → see the danger alert → **Ask a question**: "Can she take ibuprofen?" → see the refusal → **Fridge card**.
+- Suggested path: choose a language → listen → **Check my understanding** → on the water-pill question answer _"I'll stop the water pill if she feels dizzy"_ → see the danger alert → **Ask a question**: "Can she take ibuprofen?" → see the refusal → **Fridge card**.
 
 ## 5. Screenshots
 
@@ -55,17 +57,17 @@ https://github.com/Anurag-S1ngh/vita (setup is in the README).
 
 ## 7. Demo video (2–4 min) — script
 
-| Time | Shot | Voice-over |
-|---|---|---|
-| 0:00–0:20 | Stack of discharge papers; caregiver nodding | "Every day, families leave hospital with pages of medical English. They nod, go home, and get it wrong." |
-| 0:20–0:40 | Tap **Heart failure** sample → review screen | "Vita reads the papers from a photo. Every instruction shows the exact line it came from, and you can fix anything." |
-| 0:40–1:05 | Pick Spanish (or Hindi) → listen cards, tap speaker, open **Check in English** | "It explains each instruction in simple words, in your language, out loud, with an English back-translation anyone can check." |
-| 1:05–1:50 | Teach-back: water-pill question → dangerous answer → red alert → Try again → correct → green | "Then it checks understanding the way nurses do. This answer would put her back in the ER. Vita catches it, replays the instruction, and the care-team number is one tap away." |
-| 1:50–2:10 | Nurse summary | "The nurse gets a one-page English summary, including the dangerous first answer." |
-| 2:10–2:35 | Ask Vita: fluids question (answer + line), ibuprofen (refusal) | "Later questions are answered only from the papers, with the source line. If the papers don't say, Vita won't guess." |
-| 2:35–2:50 | Fridge card | "And a fridge card in your language." |
-| 2:50–3:20 | Architecture slide + test numbers | "Under the hood: the model reads and explains; code checks. Numbers can't change, answers must cite lines. In our tests, zero dangerous answers were missed and every out-of-document question was refused." |
-| 3:20–3:30 | Logo | "Vita. Understand before you go home." |
+| Time      | Shot                                                                                         | Voice-over                                                                                                                                                                                                   |
+| --------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0:00–0:20 | Stack of discharge papers; caregiver nodding                                                 | "Every day, families leave hospital with pages of medical English. They nod, go home, and get it wrong."                                                                                                     |
+| 0:20–0:40 | Tap **Heart failure** sample → review screen                                                 | "Vita reads the papers from a photo. Every instruction shows the exact line it came from, and you can fix anything."                                                                                         |
+| 0:40–1:05 | Pick Spanish (or Hindi) → listen cards, tap speaker, open **Check in English**               | "It explains each instruction in simple words, in your language, out loud, with an English back-translation anyone can check."                                                                               |
+| 1:05–1:50 | Teach-back: water-pill question → dangerous answer → red alert → Try again → correct → green | "Then it checks understanding the way nurses do. This answer would put her back in the ER. Vita catches it, replays the instruction, and the care-team number is one tap away."                              |
+| 1:50–2:10 | Nurse summary                                                                                | "The nurse gets a one-page English summary, including the dangerous first answer."                                                                                                                           |
+| 2:10–2:35 | Ask Vita: fluids question (answer + line), ibuprofen (refusal)                               | "Later questions are answered only from the papers, with the source line. If the papers don't say, Vita won't guess."                                                                                        |
+| 2:35–2:50 | Fridge card                                                                                  | "And a fridge card in your language."                                                                                                                                                                        |
+| 2:50–3:20 | Architecture slide + test numbers                                                            | "Under the hood: the model reads and explains; code checks. Numbers can't change, answers must cite lines. In our tests, zero dangerous answers were missed and every out-of-document question was refused." |
+| 3:20–3:30 | Logo                                                                                         | "Vita. Understand before you go home."                                                                                                                                                                       |
 
 ## Built with
 
