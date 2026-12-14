@@ -1,6 +1,6 @@
 # Devpost submission draft — Vita
 
-Links are filled in. Still to do: record the video, then paste these sections into Devpost.
+Links are filled in. A draft video (2:15, synthetic voice-over) is at `docs/video/vita-demo.mp4`; regenerate it with `docs/video/make-video.py`. Upload it to YouTube (or record your own from the script below), then paste these sections into Devpost.
 
 ---
 

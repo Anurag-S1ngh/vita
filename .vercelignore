@@ -18,3 +18,4 @@ node_modules
 **/.turbo
 **/tsconfig.tsbuildinfo
 docs/screenshots
+docs/video
