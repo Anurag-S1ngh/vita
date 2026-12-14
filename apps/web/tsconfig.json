@@ -1,7 +1,11 @@
 {
-  "references": [{ "path": "../../packages/api" }],
+  "references": [
+    {
+      "path": "../../packages/api"
+    }
+  ],
   "compilerOptions": {
-    "target": "ES2017",
+    "target": "ES2022",
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,
@@ -23,7 +27,8 @@
     "paths": {
       "@/*": ["./src/*"],
       "@vita/ui/*": ["../../packages/ui/src/*"]
-    }
+    },
+    "types": ["bun-types", "node", "react", "react-dom"]
   },
   "include": [
     "next-env.d.ts",

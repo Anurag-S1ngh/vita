@@ -4,10 +4,12 @@
   "private": true,
   "scripts": {
     "build": "tsc -b ../../packages/api && next build",
+    "check:phase0": "varlock run -- bun scripts/phase0-check.ts",
     "check-types": "tsc -b ../../packages/api && tsc --noEmit",
     "dev": "next dev --port 3001",
     "env:generate": "varlock codegen",
-    "start": "next start"
+    "start": "next start",
+    "test": "varlock run -- bun test"
   },
   "dependencies": {
     "@ai-sdk/devtools": "^1.0.96",
@@ -45,6 +47,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vita/config": "workspace:*",
+    "bun-types": "^1.4.5",
     "tailwindcss": "catalog:",
     "typescript": "catalog:"
   }
