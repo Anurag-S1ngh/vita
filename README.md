@@ -2,6 +2,8 @@
 
 **Discharge instructions your family actually understands — in any language, checked by teach-back.**
 
+**Live demo:** https://vita-henna.vercel.app (no account; tap **Heart failure** to try a sample)
+
 Families leave hospital with pages of medical English. They nod at the nurse, go home, and get it wrong: they stop a water pill because of dizziness, or wait out trouble breathing until morning. Vita reads the discharge papers from a photo, explains them in simple words in the caregiver's language, reads them aloud, and then checks understanding the way nurses do, with **teach-back**. Dangerous misunderstandings are caught on the spot.
 
 ![Danger alert during teach-back](docs/screenshots/06-teach-danger.png)

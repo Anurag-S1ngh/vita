@@ -1,6 +1,6 @@
 # Devpost submission draft — Vita
 
-Fill the `TODO` links before submitting.
+Links are filled in. Still to do: record the video, then paste these sections into Devpost.
 
 ---
 
@@ -41,7 +41,7 @@ These are small synthetic test sets, not clinical validation.
 
 ## 4. Working demo
 
-- Live app: TODO (deploy link)
+- Live app: https://vita-henna.vercel.app
 - No account needed. On the start screen, tap **Heart failure** to load a synthetic discharge sheet.
 - Suggested path: choose a language → listen → **Check my understanding** → on the water-pill question answer *"I'll stop the water pill if she feels dizzy"* → see the danger alert → **Ask a question**: "Can she take ibuprofen?" → see the refusal → **Fridge card**.
 
@@ -51,7 +51,7 @@ Upload from `docs/screenshots/` in this order: 01-upload, 03-listen, 04-check-in
 
 ## 6. Source code
 
-TODO (GitHub link). Setup is in the README.
+https://github.com/Anurag-S1ngh/vita (setup is in the README).
 
 ## 7. Demo video (2–4 min) — script
 

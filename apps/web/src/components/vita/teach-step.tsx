@@ -23,7 +23,7 @@ import { pickTeachBackItems } from "@/lib/teach-back";
 import type { UiTranslations } from "@/lib/ui-text";
 import { t } from "@/lib/ui-text";
 
-const QUESTIONS_TIMEOUT_MS = 30_000;
+const QUESTIONS_TIMEOUT_MS = 15_000;
 
 interface TeachStepProps {
 	onChange: (patch: Partial<VitaSession>) => void;
