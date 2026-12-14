@@ -17,8 +17,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-	title: "vita",
-	description: "vita",
+	title: "Vita — discharge instructions you understand",
+	description:
+		"Photograph hospital discharge papers and hear them in simple words, in your language.",
 };
 
 export default function RootLayout({

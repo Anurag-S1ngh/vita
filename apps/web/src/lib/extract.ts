@@ -28,7 +28,7 @@ export interface Discharge {
 }
 
 const TRANSCRIBE_PROMPT =
-	"Transcribe all text in this document exactly, top to bottom, one line per line. Output only the transcription.";
+	"Transcribe all text in this document exactly, top to bottom, one line per line. Write each table row on one line, cells separated by ' | '. Output only the transcription.";
 
 const LABEL_PROMPT = `You label lines of a hospital discharge document. Input lines are numbered [N].
 For every line that is a patient instruction, output one line: N|category
@@ -44,7 +44,8 @@ Output only N|category lines, nothing else.`;
 
 const LABEL_LINE = /^\[?(?<line>\d+)\]?\s*\|\s*(?<category>[a-z_]+)/u;
 const PHONE = /\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}/gu;
-const LIST_MARKER = /^[-•*\d.\s]+/u;
+// Bullets and "1." / "2)" markers only, so a leading dose like "40 mg" survives.
+const LIST_MARKER = /^(?:[-•*]|\d+[.)])\s+/u;
 const SENTENCE_SPLIT = /(?<=[.!?])\s+(?=[A-Z])/u;
 const SIGN_CATEGORIES: ItemCategory[] = ["warning_sign", "emergency_sign"];
 

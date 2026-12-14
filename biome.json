@@ -46,6 +46,9 @@
       "correctness": {
         "useExhaustiveDependencies": "info"
       },
+      "performance": {
+        "noJsxPropsBind": "off"
+      },
       "nursery": {
         "useTailwindSortedClasses": {
           "level": "warn",

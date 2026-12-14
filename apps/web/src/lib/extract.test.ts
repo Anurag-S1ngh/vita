@@ -6,6 +6,8 @@ const lines = [
 	"- Furosemide 40 mg once daily",
 	"Fever over 101°F. Redness at the incision.",
 	"Call 911 for chest pain.",
+	"40 mg tablet | once daily",
+	"2) Metformin 1000 mg",
 ];
 
 test("keeps verbatim text, splits sign lines, ignores junk", () => {
@@ -13,6 +15,8 @@ test("keeps verbatim text, splits sign lines, ignores junk", () => {
 		"2|medication",
 		"3|warning_sign",
 		"4|emergency_sign",
+		"5|medication",
+		"6|medication",
 		"2|medication", // duplicate
 		"9|care", // line does not exist
 		"1|heading", // unknown category
@@ -43,6 +47,18 @@ test("keeps verbatim text, splits sign lines, ignores junk", () => {
 			category: "emergency_sign",
 			sourceLine: 4,
 			sourceText: "Call 911 for chest pain.",
+		},
+		{
+			id: "I5",
+			category: "medication",
+			sourceLine: 5,
+			sourceText: "40 mg tablet | once daily",
+		},
+		{
+			id: "I6",
+			category: "medication",
+			sourceLine: 6,
+			sourceText: "Metformin 1000 mg",
 		},
 	]);
 });
