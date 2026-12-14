@@ -42,3 +42,58 @@ export const speak = (
 };
 
 export const stopSpeaking = () => speechSynthesis.cancel();
+
+interface Recognizer {
+	continuous: boolean;
+	interimResults: boolean;
+	lang: string;
+	onend: (() => void) | null;
+	onerror: ((event: SpeechRecognitionErrorEvent) => void) | null;
+	onresult: ((event: SpeechRecognitionEvent) => void) | null;
+	start: () => void;
+	stop: () => void;
+}
+
+type RecognizerClass = new () => Recognizer;
+
+const recognizerClass = () => {
+	const w = window as unknown as {
+		SpeechRecognition?: RecognizerClass;
+		webkitSpeechRecognition?: RecognizerClass;
+	};
+	return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+};
+
+export const canRecognizeSpeech = () => recognizerClass() !== null;
+
+/**
+ * Listen once in `lang`; calls onText with the running transcript and onDone
+ * when the browser stops (silence, stop(), or error). Returns a stop function.
+ */
+export const recognizeSpeech = (
+	lang: string,
+	onText: (text: string) => void,
+	onDone: (error?: string) => void
+) => {
+	const Recognition = recognizerClass();
+	if (!Recognition) {
+		onDone("not-supported");
+		return () => undefined;
+	}
+	const recognizer = new Recognition();
+	recognizer.lang = lang;
+	recognizer.interimResults = true;
+	recognizer.continuous = false;
+	recognizer.onresult = (event) => {
+		onText(
+			Array.from(event.results)
+				.map((result) => result[0]?.transcript ?? "")
+				.join(" ")
+				.trim()
+		);
+	};
+	recognizer.onerror = (event) => onDone(event.error);
+	recognizer.onend = () => onDone();
+	recognizer.start();
+	return () => recognizer.stop();
+};

@@ -47,10 +47,24 @@ const PHONE = /\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}/gu;
 // Bullets and "1." / "2)" markers only, so a leading dose like "40 mg" survives.
 const LIST_MARKER = /^(?:[-•*]|\d+[.)])\s+/u;
 const SENTENCE_SPLIT = /(?<=[.!?])\s+(?=[A-Z])/u;
+// A sentence that tells you what to do belongs to the sign before it, not a new sign.
+const FOLLOW_ON = /^(?:do not|don't|call|go to|then|if so)\b/iu;
 const SIGN_CATEGORIES: ItemCategory[] = ["warning_sign", "emergency_sign"];
 
 const isCategory = (value: string): value is ItemCategory =>
 	(itemCategories as readonly string[]).includes(value);
+
+const splitSigns = (text: string) => {
+	const parts: string[] = [];
+	for (const sentence of text.split(SENTENCE_SPLIT)) {
+		if (parts.length > 0 && FOLLOW_ON.test(sentence)) {
+			parts[parts.length - 1] += ` ${sentence}`;
+		} else {
+			parts.push(sentence);
+		}
+	}
+	return parts;
+};
 
 /** Pure: turns model labels into items. Exported for tests. */
 export const buildItems = (
@@ -73,7 +87,7 @@ export const buildItems = (
 		seen.add(lineNo);
 		// A line listing several signs ("Fever. Redness.") becomes one item per sign.
 		const parts = SIGN_CATEGORIES.includes(category)
-			? text.split(SENTENCE_SPLIT)
+			? splitSigns(text)
 			: [text];
 		for (const part of parts) {
 			items.push({

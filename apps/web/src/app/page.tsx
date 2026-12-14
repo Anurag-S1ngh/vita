@@ -1,10 +1,21 @@
 "use client";
 
 import { Button } from "@vita/ui/components/button";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import {
+	ArrowLeft,
+	ClipboardCheck,
+	MessageCircleQuestion,
+	Printer,
+	Trash2,
+} from "lucide-react";
 import { useEffect, useState } from "react";
+import { About } from "@/components/vita/about";
+import { AskStep } from "@/components/vita/ask-step";
+import { CardStep } from "@/components/vita/card-step";
 import { ListenStep } from "@/components/vita/listen-step";
 import { ReviewStep } from "@/components/vita/review-step";
+import { SummaryStep } from "@/components/vita/summary-step";
+import { TeachStep } from "@/components/vita/teach-step";
 import { UploadStep } from "@/components/vita/upload-step";
 import type { Step, VitaSession } from "@/lib/session";
 import {
@@ -18,6 +29,10 @@ const previousStep: Record<Step, Step | null> = {
 	upload: null,
 	review: "upload",
 	listen: "review",
+	teach: "listen",
+	summary: "listen",
+	ask: "listen",
+	card: "listen",
 };
 
 export default function Home() {
@@ -34,6 +49,9 @@ export default function Home() {
 		const next = { ...session, ...patch };
 		saveSession(next);
 		setSession(next);
+		if (patch.step) {
+			window.scrollTo({ top: 0 });
+		}
 	};
 
 	const deleteAll = () => {
@@ -45,8 +63,8 @@ export default function Home() {
 
 	return (
 		<main className="container mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
-			{session.step !== "upload" && (
-				<nav className="flex items-center justify-between">
+			{session.step === "upload" ? null : (
+				<nav className="flex items-center justify-between print:hidden">
 					{back ? (
 						<Button onClick={() => update({ step: back })} variant="ghost">
 							<ArrowLeft aria-hidden /> Back
@@ -58,14 +76,24 @@ export default function Home() {
 				</nav>
 			)}
 
-			{session.step === "upload" && (
-				<UploadStep
-					onRead={(discharge) =>
-						update({ discharge, translations: [], step: "review" })
-					}
-				/>
-			)}
-			{session.step === "review" && (
+			{session.step === "upload" ? (
+				<>
+					<UploadStep
+						onRead={(discharge) =>
+							update({
+								...newSession(),
+								id: session.id,
+								language: session.language,
+								level: session.level,
+								discharge,
+								step: "review",
+							})
+						}
+					/>
+					<About />
+				</>
+			) : null}
+			{session.step === "review" ? (
 				<ReviewStep
 					onChange={update}
 					onTranslated={(translations) =>
@@ -73,8 +101,39 @@ export default function Home() {
 					}
 					session={session}
 				/>
-			)}
-			{session.step === "listen" && <ListenStep session={session} />}
+			) : null}
+			{session.step === "listen" ? (
+				<>
+					<ListenStep session={session} />
+					<div className="bg-background sticky bottom-0 grid gap-2 border-t py-3 sm:grid-cols-3">
+						<Button className="h-12" onClick={() => update({ step: "teach" })}>
+							<ClipboardCheck aria-hidden /> Check my understanding
+						</Button>
+						<Button
+							className="h-12"
+							onClick={() => update({ step: "ask" })}
+							variant="outline"
+						>
+							<MessageCircleQuestion aria-hidden /> Ask a question
+						</Button>
+						<Button
+							className="h-12"
+							onClick={() => update({ step: "card" })}
+							variant="outline"
+						>
+							<Printer aria-hidden /> Fridge card
+						</Button>
+					</div>
+				</>
+			) : null}
+			{session.step === "teach" ? (
+				<TeachStep onChange={update} session={session} />
+			) : null}
+			{session.step === "summary" ? <SummaryStep session={session} /> : null}
+			{session.step === "ask" ? (
+				<AskStep onChange={update} session={session} />
+			) : null}
+			{session.step === "card" ? <CardStep session={session} /> : null}
 		</main>
 	);
 }

@@ -5,7 +5,7 @@ import { ModeToggle } from "./mode-toggle";
 
 export default function Header() {
 	return (
-		<div>
+		<div className="print:hidden">
 			<div className="flex flex-row items-center justify-between px-2 py-1">
 				<Link className="text-xl font-semibold" href="/">
 					Vita

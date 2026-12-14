@@ -1,4 +1,5 @@
 import type { Discharge } from "@/lib/extract";
+import type { TeachBack } from "@/lib/teach-back";
 import type {
 	FailedTranslation,
 	ReadingLevel,
@@ -34,13 +35,41 @@ export const languages = [
 	{ name: "Swahili", native: "Kiswahili", code: "sw-KE" },
 ] as const;
 
-export type Step = "upload" | "review" | "listen";
+export type Step =
+	| "upload"
+	| "review"
+	| "listen"
+	| "teach"
+	| "summary"
+	| "ask"
+	| "card";
+
+export interface TeachBackQuestion {
+	id: string;
+	/** In the caregiver's language; null if Vita could not write one. */
+	question: string | null;
+}
+
+export interface TeachBackResult extends TeachBack {
+	answer: string;
+	at: string;
+	id: string;
+}
+
+export interface AskTurn {
+	answer: string | null;
+	lines: number[];
+	question: string;
+}
 
 export interface VitaSession {
+	asks: AskTurn[];
 	discharge: Discharge | null;
 	id: string;
 	language: string;
 	level: ReadingLevel;
+	questions: TeachBackQuestion[];
+	results: TeachBackResult[];
 	step: Step;
 	translations: (Translation | FailedTranslation)[];
 }
@@ -54,13 +83,19 @@ export const newSession = (): VitaSession => ({
 	language: "Spanish",
 	level: "very-simple",
 	translations: [],
+	questions: [],
+	results: [],
+	asks: [],
 });
 
 // shortcut: localStorage (text only, a few KB); move to IndexedDB if we ever store images.
 export const loadSession = (): VitaSession | null => {
 	try {
 		const raw = localStorage.getItem(KEY);
-		return raw ? (JSON.parse(raw) as VitaSession) : null;
+		// Spread over defaults so sessions saved by older versions still load.
+		return raw
+			? { ...newSession(), ...(JSON.parse(raw) as VitaSession) }
+			: null;
 	} catch {
 		return null;
 	}

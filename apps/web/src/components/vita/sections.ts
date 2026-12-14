@@ -1,4 +1,5 @@
 import type { DischargeItem, ItemCategory } from "@/lib/extract";
+import type { VitaSession } from "@/lib/session";
 
 /** Display order and labels; emergencies first because they matter most. */
 export const sections: {
@@ -33,3 +34,30 @@ export const groupItems = (items: DischargeItem[]) =>
 			items: items.filter((item) => item.category === section.category),
 		}))
 		.filter((section) => section.items.length > 0);
+
+/** Translation ids for section headings, translated together with the items. */
+export const sectionId = (category: ItemCategory) => `section:${category}`;
+
+/** Heading in the caregiver's language, falling back to English. */
+export const sectionTitle = (session: VitaSession, category: ItemCategory) => {
+	const english =
+		sections.find((s) => s.category === category)?.title ?? category;
+	const translated = session.translations.find(
+		(t) => t.id === sectionId(category)
+	);
+	return translated && !("failed" in translated) ? translated.simple : english;
+};
+
+const signAction: Partial<Record<ItemCategory, string>> = {
+	emergency_sign: "Call 911 or go to the emergency room if",
+	warning_sign: "Call your doctor or care team if",
+};
+
+/**
+ * Sign items hold only the symptom ("Chest pain."); the action lives in the
+ * heading. Questions and scoring need both, or "call 911" is lost.
+ */
+export const withAction = (item: DischargeItem) => {
+	const action = signAction[item.category];
+	return action ? `${action}: ${item.sourceText}` : item.sourceText;
+};

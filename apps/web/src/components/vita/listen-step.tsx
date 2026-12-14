@@ -3,7 +3,7 @@
 import { Button } from "@vita/ui/components/button";
 import { Pause, Phone, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { groupItems } from "@/components/vita/sections";
+import { groupItems, sectionTitle } from "@/components/vita/sections";
 import { hasVoiceFor, speak, stopSpeaking } from "@/lib/browser";
 import type { Discharge } from "@/lib/extract";
 import type { VitaSession } from "@/lib/session";
@@ -85,7 +85,9 @@ export const ListenStep = ({ session }: { session: VitaSession }) => {
 						key={section.category}
 					>
 						<div className="flex items-center justify-between gap-2">
-							<h2 className="text-lg font-semibold">{section.title}</h2>
+							<h2 className="text-lg font-semibold" dir="auto" lang={code}>
+								{sectionTitle(session, section.category)}
+							</h2>
 							<Button onClick={() => play(lines)} size="sm" variant="secondary">
 								<Volume2 aria-hidden /> Play all
 							</Button>

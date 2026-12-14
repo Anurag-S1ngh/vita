@@ -8,6 +8,7 @@ const lines = [
 	"Call 911 for chest pain.",
 	"40 mg tablet | once daily",
 	"2) Metformin 1000 mg",
+	"You feel dizzy. Do not stop your water pill — call first.",
 ];
 
 test("keeps verbatim text, splits sign lines, ignores junk", () => {
@@ -17,6 +18,7 @@ test("keeps verbatim text, splits sign lines, ignores junk", () => {
 		"4|emergency_sign",
 		"5|medication",
 		"6|medication",
+		"7|warning_sign",
 		"2|medication", // duplicate
 		"9|care", // line does not exist
 		"1|heading", // unknown category
@@ -59,6 +61,12 @@ test("keeps verbatim text, splits sign lines, ignores junk", () => {
 			category: "medication",
 			sourceLine: 6,
 			sourceText: "Metformin 1000 mg",
+		},
+		{
+			id: "I7",
+			category: "warning_sign",
+			sourceLine: 7,
+			sourceText: "You feel dizzy. Do not stop your water pill — call first.",
 		},
 	]);
 });

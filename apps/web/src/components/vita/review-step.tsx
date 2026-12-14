@@ -6,7 +6,12 @@ import { Textarea } from "@vita/ui/components/textarea";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { translateDischarge } from "@/app/actions";
-import { groupItems, sections } from "@/components/vita/sections";
+import {
+	groupItems,
+	sectionId,
+	sections,
+	withAction,
+} from "@/components/vita/sections";
 import type { Discharge, ItemCategory } from "@/lib/extract";
 import type { VitaSession } from "@/lib/session";
 import { languages } from "@/lib/session";
@@ -30,7 +35,12 @@ export const ReviewStep = ({
 	const usedLines = new Set(discharge.items.map((item) => item.sourceLine));
 
 	const setItems = (items: Discharge["items"]) =>
-		onChange({ discharge: { ...discharge, items }, translations: [] });
+		onChange({
+			discharge: { ...discharge, items },
+			translations: [],
+			questions: [],
+			results: [],
+		});
 
 	const editItem = (id: string, sourceText: string) =>
 		setItems(
@@ -64,9 +74,15 @@ export const ReviewStep = ({
 		startTransition(async () => {
 			setError(null);
 			const result = await translateDischarge({
-				items: discharge.items
-					.filter((item) => item.sourceText.trim())
-					.map((item) => ({ id: item.id, text: item.sourceText })),
+				items: [
+					...discharge.items
+						.filter((item) => item.sourceText.trim())
+						.map((item) => ({ id: item.id, text: withAction(item) })),
+					...sections.map((section) => ({
+						id: sectionId(section.category),
+						text: section.title,
+					})),
+				],
 				language: session.language,
 				level: session.level,
 				sessionId: session.id,
@@ -86,7 +102,9 @@ export const ReviewStep = ({
 			>
 				<Loader2 aria-hidden className="size-8 animate-spin" />
 				<p className="text-lg font-medium">Writing it in {session.language}…</p>
-				<p className="text-muted-foreground text-sm">This can take up to a minute.</p>
+				<p className="text-muted-foreground text-sm">
+					This can take up to a minute.
+				</p>
 			</div>
 		);
 	}
@@ -191,7 +209,11 @@ export const ReviewStep = ({
 						className="bg-background h-11 border px-2 text-base"
 						id="language"
 						onChange={(event) =>
-							onChange({ language: event.target.value, translations: [] })
+							onChange({
+								language: event.target.value,
+								translations: [],
+								questions: [],
+							})
 						}
 						value={session.language}
 					>
@@ -215,7 +237,9 @@ export const ReviewStep = ({
 								<input
 									checked={session.level === value}
 									name="level"
-									onChange={() => onChange({ level: value, translations: [] })}
+									onChange={() =>
+										onChange({ level: value, translations: [], questions: [] })
+									}
 									type="radio"
 								/>
 								{label}
