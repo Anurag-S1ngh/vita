@@ -44,7 +44,7 @@
   "globalEnv": [
     "CI",
     "DATABASE_URL",
-    "GOOGLE_GENERATIVE_AI_API_KEY",
+    "OPENCODE_API_KEY",
     "NODE_ENV",
     "VERCEL",
     "VERCEL_ENV",

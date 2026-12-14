@@ -1,6 +1,7 @@
 {
   "name": "vita",
   "private": true,
+  "type": "module",
   "workspaces": {
     "packages": [
       "apps/*",
@@ -28,41 +29,42 @@
       "tailwindcss": "^4.3.5"
     }
   },
-  "type": "module",
   "scripts": {
-    "dev": "turbo run dev",
     "build": "turbo run build",
+    "check": "biome check --write .",
     "check-types": "turbo run check-types",
-    "dev:web": "turbo run dev -F web --",
-    "db:push": "turbo run db:push -F @vita/db --",
-    "db:studio": "turbo run db:studio -F @vita/db --",
     "db:generate": "turbo run db:generate -F @vita/db --",
     "db:migrate": "turbo run db:migrate -F @vita/db --",
+    "db:push": "turbo run db:push -F @vita/db --",
+    "db:studio": "turbo run db:studio -F @vita/db --",
+    "deploy": "bunx vercel deploy",
+    "deploy:check": "bunx vercel deploy --dry",
+    "deploy:prod": "bunx vercel deploy --prod",
     "deploy:setup": "bunx vercel link",
+    "dev": "turbo run dev",
     "dev:vercel": "bunx vercel dev -L",
+    "dev:web": "turbo run dev -F web --",
+    "env:generate": "varlock codegen --path ./apps/web/ && varlock codegen --path ./packages/db/",
     "env:preview": "tsx scripts/sync-vercel-env.ts preview",
     "env:production": "tsx scripts/sync-vercel-env.ts production",
-    "deploy": "bunx vercel deploy",
-    "deploy:prod": "bunx vercel deploy --prod",
-    "deploy:check": "bunx vercel deploy --dry",
-    "env:generate": "varlock codegen --path ./apps/web/ && varlock codegen --path ./packages/db/",
-    "postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./packages/db/",
-    "check": "biome check --write ."
+    "fix": "ultracite fix",
+    "postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./packages/db/"
+  },
+  "overrides": {
+    "@next/env": "npm:@varlock/nextjs-integration@2.0.1"
   },
   "dependencies": {
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "2.6.9",
     "@types/node": "catalog:",
     "@vita/config": "workspace:*",
     "tsx": "^4.23.15",
     "turbo": "^2.11.14",
     "typescript": "catalog:",
+    "ultracite": "8.3.2",
     "varlock": "catalog:"
-  },
-  "overrides": {
-    "@next/env": "npm:@varlock/nextjs-integration@2.0.1"
   },
   "packageManager": "bun@1.4.4"
 }
