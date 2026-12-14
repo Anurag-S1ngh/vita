@@ -1,17 +1,27 @@
 "use client";
 
-import { Button } from "@vita/ui/components/button";
-import { Camera, FileImage, Loader2 } from "lucide-react";
+import { buttonVariants } from "@vita/ui/components/button";
+import { cn } from "@vita/ui/lib/utils";
+import { ArrowRight, Camera, ImageUp } from "lucide-react";
 import { useState, useTransition } from "react";
 import { readDischarge } from "@/app/actions";
+import { Preview } from "@/components/vita/preview";
+import { ErrorNotice, Pending } from "@/components/vita/ui";
 import { callAction, connectionLost, shrinkImage } from "@/lib/browser";
 import type { Discharge } from "@/lib/extract";
 
 const samples = [
 	{ file: "heart-failure", label: "Heart failure" },
 	{ file: "knee-surgery", label: "Knee surgery" },
-	{ file: "diabetes", label: "Diabetes / insulin" },
+	{ file: "diabetes", label: "Diabetes" },
 ];
+
+/** File inputs styled as buttons: the label is the click target, focus shows on it. */
+const fileButton = (variant: "default" | "secondary") =>
+	cn(
+		buttonVariants({ variant, size: "lg" }),
+		"focus-within:outline-ring w-full focus-within:outline-2 focus-within:outline-offset-2 sm:w-auto"
+	);
 
 export const UploadStep = ({
 	onRead,
@@ -52,87 +62,98 @@ export const UploadStep = ({
 
 	if (pending) {
 		return (
-			<div
-				aria-live="polite"
-				className="flex flex-col items-center gap-3 py-20 text-center"
-			>
-				<Loader2 aria-hidden className="size-8 animate-spin" />
-				<p className="text-lg font-medium">Reading your discharge papers…</p>
-				<p className="text-muted-foreground text-sm">
-					This takes about 20–40 seconds.
-				</p>
+			<div className="mx-auto w-full max-w-[1120px] px-4 sm:px-8">
+				<Pending
+					hint="This takes about 20–40 seconds."
+					title="Reading your discharge papers…"
+				/>
 			</div>
 		);
 	}
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="flex flex-col gap-2">
-				<h1 className="text-3xl font-semibold">
-					Understand your discharge papers
-				</h1>
-				<p className="text-muted-foreground text-lg">
-					Take a photo of the hospital instructions. Vita will read them, put
-					them in simple words in your language, and read them out loud.
+		<section
+			aria-labelledby="hero-title"
+			className="bg-band pb-16 sm:pb-24"
+			id="start"
+		>
+			<div className="mx-auto flex w-full max-w-[1120px] flex-col items-center px-4 pt-12 text-center sm:px-8 sm:pt-20">
+				<p className="animate-rise text-sm tracking-[-0.04em]">
+					<span className="text-heading font-medium">
+						Teach-back for families
+					</span>{" "}
+					<span className="text-taupe">in 25 languages</span>
 				</p>
-			</div>
-
-			<div className="grid gap-3 sm:grid-cols-2">
-				<label className="bg-primary text-primary-foreground focus-within:ring-ring hover:bg-primary/80 flex h-14 cursor-pointer items-center justify-center gap-2 px-4 text-base font-medium focus-within:ring-2">
-					<Camera aria-hidden className="size-5" />
-					Take a photo
-					<input
-						accept="image/*"
-						capture="environment"
-						className="sr-only"
-						onChange={onFile}
-						type="file"
-					/>
-				</label>
-				<label className="focus-within:ring-ring hover:bg-muted flex h-14 cursor-pointer items-center justify-center gap-2 border px-4 text-base font-medium focus-within:ring-2">
-					<FileImage aria-hidden className="size-5" />
-					Choose a photo
-					<input
-						accept="image/jpeg,image/png,image/webp"
-						className="sr-only"
-						onChange={onFile}
-						type="file"
-					/>
-				</label>
-			</div>
-
-			{error ? (
-				<p
-					className="border-destructive bg-destructive/10 text-destructive border p-3"
-					role="alert"
+				<h1
+					className="type-hero animate-rise delay-rise-1 mt-5"
+					id="hero-title"
 				>
-					{error}
+					Understand your discharge papers. <br className="hidden md:block" />
+					<span className="text-taupe">In your own language.</span>
+				</h1>
+				<p className="type-lead animate-rise delay-rise-2 mt-6 max-w-[40rem]">
+					Take a photo of the hospital instructions. Vita reads them, puts them
+					in simple words, reads them out loud, and checks you understood.
 				</p>
-			) : null}
 
-			<div className="flex flex-col gap-2 border-t pt-4">
-				<p className="text-muted-foreground text-sm">
-					No papers handy? Try a sample (made-up patient):
-				</p>
-				<div className="flex flex-wrap gap-2">
+				<div className="animate-rise delay-rise-3 mt-9 grid w-full max-w-sm gap-3 sm:flex sm:w-auto sm:max-w-none sm:justify-center">
+					<label className={fileButton("default")}>
+						<Camera aria-hidden className="size-[18px]" />
+						Take a photo
+						<input
+							accept="image/*"
+							capture="environment"
+							className="sr-only"
+							onChange={onFile}
+							type="file"
+						/>
+					</label>
+					<label className={fileButton("secondary")}>
+						<ImageUp aria-hidden className="size-[18px]" />
+						Choose a photo
+						<input
+							accept="image/jpeg,image/png,image/webp"
+							className="sr-only"
+							onChange={onFile}
+							type="file"
+						/>
+					</label>
+				</div>
+
+				{error ? (
+					<div className="mt-6 w-full max-w-lg text-left">
+						<ErrorNotice message={error} />
+					</div>
+				) : null}
+
+				<div className="animate-rise delay-rise-3 mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
+					<span className="text-taupe w-full sm:w-auto">
+						No papers handy? Try a made-up patient:
+					</span>
 					{samples.map((sample) => (
-						<Button
+						<button
+							className="group text-heading inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm font-medium tracking-[-0.04em] underline decoration-dashed decoration-1 underline-offset-4 hover:decoration-solid sm:min-h-0"
 							key={sample.file}
 							onClick={() => trySample(sample.file)}
-							size="lg"
-							variant="outline"
+							type="button"
 						>
 							{sample.label}
-						</Button>
+							<ArrowRight
+								aria-hidden
+								className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+							/>
+						</button>
 					))}
 				</div>
 			</div>
 
-			<p className="text-muted-foreground text-xs">
+			<Preview />
+
+			<p className="text-taupe mx-auto mt-6 max-w-[38rem] px-4 text-center text-sm">
 				Vita helps you understand instructions. It is not medical advice. Your
 				photo is sent to an AI model to be read and is not saved by Vita; your
 				results stay on this device.
 			</p>
-		</div>
+		</section>
 	);
 };

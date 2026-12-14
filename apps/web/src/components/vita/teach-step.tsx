@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { prepareQuestions, scoreAnswer } from "@/app/actions";
 import { withAction } from "@/components/vita/sections";
 import { TeachResult } from "@/components/vita/teach-result";
+import { ErrorNotice, Notice, PageIntro, Pending } from "@/components/vita/ui";
 import {
 	callAction,
 	canRecognizeSpeech,
@@ -29,15 +30,6 @@ interface TeachStepProps {
 	onChange: (patch: Partial<VitaSession>) => void;
 	session: VitaSession;
 }
-
-const ErrorBox = ({ message }: { message: string }) => (
-	<p
-		className="border-destructive bg-destructive/10 text-destructive border p-3"
-		role="alert"
-	>
-		{message}
-	</p>
-);
 
 /** Fetches the questions once, then renders nothing; shown while they load. */
 const LoadQuestions = ({ session, onChange }: TeachStepProps) => {
@@ -70,24 +62,18 @@ const LoadQuestions = ({ session, onChange }: TeachStepProps) => {
 		setAttempt(attempt + 1);
 	};
 
-	return (
-		<div
-			aria-live="polite"
-			className="flex flex-col items-center gap-3 py-20 text-center"
-		>
-			{error ? (
-				<>
-					<ErrorBox message={error} />
-					<Button onClick={retry}>{t(ui, "tryAgain")}</Button>
-				</>
-			) : (
-				<>
-					<Loader2 aria-hidden className="size-8 animate-spin" />
-					<p className="text-lg font-medium">{t(ui, "preparing")}</p>
-				</>
-			)}
-		</div>
-	);
+	if (error) {
+		return (
+			<div className="flex flex-col gap-4 py-16">
+				<ErrorNotice message={error} />
+				<Button className="self-start" onClick={retry}>
+					{t(ui, "tryAgain")}
+				</Button>
+			</div>
+		);
+	}
+
+	return <Pending title={t(ui, "preparing")} />;
 };
 
 interface AnswerFormProps {
@@ -117,36 +103,43 @@ const AnswerForm = ({
 	onSkip,
 	onToggleMic,
 }: AnswerFormProps) => (
-	<div className="flex flex-col gap-3">
+	<div className="flex flex-col gap-4">
 		{micSupported ? (
 			<Button
-				className="h-16 text-base"
+				className="h-16 text-[1.0625rem]"
 				disabled={!canAnswer}
 				onClick={onToggleMic}
 				variant={listening ? "destructive" : "default"}
 			>
-				{listening ? <MicOff aria-hidden /> : <Mic aria-hidden />}
+				{listening ? (
+					<MicOff aria-hidden className="size-5" />
+				) : (
+					<Mic aria-hidden className="size-5" />
+				)}
 				{listening ? t(ui, "stopListening") : t(ui, "tapToAnswer")}
 			</Button>
 		) : (
-			<p className="text-muted-foreground text-sm">{t(ui, "noMic")}</p>
+			<Notice tone="info">
+				<p className="text-sm">{t(ui, "noMic")}</p>
+			</Notice>
 		)}
-		<div className="flex flex-col gap-1">
+		<div className="flex flex-col gap-2">
 			<Label htmlFor="answer">{t(ui, "yourAnswer")}</Label>
 			<Textarea
-				className="text-base"
 				dir="auto"
 				id="answer"
 				onChange={(event) => onAnswer(event.target.value)}
 				value={answer}
 			/>
 		</div>
-		{error ? <ErrorBox message={error} /> : null}
+		{error ? <ErrorNotice message={error} /> : null}
 		<div className="flex gap-2">
 			<Button
-				className="h-12 flex-1 text-base"
+				className="flex-1"
 				disabled={pending || !answer.trim() || !canAnswer}
 				onClick={onCheck}
+				size="lg"
+				variant={micSupported ? "secondary" : "default"}
 			>
 				{pending ? (
 					<Loader2 aria-hidden className="animate-spin" />
@@ -155,7 +148,7 @@ const AnswerForm = ({
 				)}
 				{t(ui, "checkAnswer")}
 			</Button>
-			<Button className="h-12" onClick={onSkip} variant="ghost">
+			<Button onClick={onSkip} size="lg" variant="ghost">
 				{t(ui, "skip")}
 			</Button>
 		</div>
@@ -262,37 +255,50 @@ export const TeachStep = ({ session, onChange }: TeachStepProps) => {
 	};
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="flex flex-col gap-1">
-				<p className="text-muted-foreground text-sm">
-					{index + 1} / {picked.length}
-				</p>
-				<h1 className="text-2xl font-semibold">{t(ui, "teachTitle")}</h1>
-				<p className="text-muted-foreground">{t(ui, "teachIntro")}</p>
-			</div>
+		<div className="flex flex-col gap-8">
+			<PageIntro
+				intro={t(ui, "teachIntro")}
+				meta={
+					<span className="flex items-center gap-3">
+						<span className="tabular-nums">
+							{index + 1} / {picked.length}
+						</span>
+						<span
+							aria-hidden
+							className="bg-background relative h-1 w-24 overflow-hidden rounded-full"
+						>
+							<span
+								className="bg-primary absolute inset-y-0 left-0 rounded-full transition-[width] duration-300"
+								style={{ width: `${((index + 1) / picked.length) * 100}%` }}
+							/>
+						</span>
+					</span>
+				}
+				title={t(ui, "teachTitle")}
+			/>
 
 			{question ? (
-				<div className="flex items-start gap-3 border p-4">
+				<div className="grain glow-ocean flex flex-col gap-8 rounded-3xl p-6 text-white sm:p-9">
 					<p
-						className="flex-1 text-xl leading-relaxed font-medium"
+						className="font-serif text-[1.875rem] leading-[1.15] tracking-[-0.045em] sm:text-[2.375rem]"
 						dir="auto"
 						lang={code}
 					>
 						{question}
 					</p>
 					<Button
-						aria-label={t(ui, "readAloud")}
+						className="glass self-start text-white hover:bg-white/30"
 						onClick={() => speak([{ text: question, lang: code }], 0.85)}
-						size="icon-lg"
-						variant="outline"
+						size="lg"
+						variant="ghost"
 					>
-						<Volume2 aria-hidden />
+						<Volume2 aria-hidden /> {t(ui, "readAloud")}
 					</Button>
 				</div>
 			) : (
-				<p className="border p-4" role="status">
-					{t(ui, "noQuestion")}
-				</p>
+				<Notice role="status" tone="info">
+					<p>{t(ui, "noQuestion")}</p>
+				</Notice>
 			)}
 
 			{latest ? (

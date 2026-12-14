@@ -4,27 +4,48 @@ import type { VitaSession } from "@/lib/session";
 /** Display order and labels; emergencies first because they matter most. */
 export const sections: {
 	category: ItemCategory;
+	/** Dot colour beside the heading. */
+	dot: string;
 	title: string;
+	/** Left rule, used where a section must stay identifiable in print. */
 	tone: string;
 }[] = [
-	{ category: "emergency_sign", title: "Call 911 if", tone: "border-red-600" },
+	{
+		category: "emergency_sign",
+		title: "Call 911 if",
+		dot: "bg-tone-emergency",
+		tone: "border-tone-emergency",
+	},
 	{
 		category: "warning_sign",
 		title: "Call your care team if",
-		tone: "border-amber-500",
+		dot: "bg-tone-warning",
+		tone: "border-tone-warning",
 	},
 	{
 		category: "medication",
 		title: "Medicines to take",
-		tone: "border-sky-600",
+		dot: "bg-tone-medication",
+		tone: "border-tone-medication",
 	},
 	{
 		category: "stopped_medication",
 		title: "Medicines to STOP",
-		tone: "border-fuchsia-600",
+		dot: "bg-tone-stopped",
+		tone: "border-tone-stopped",
 	},
-	{ category: "care", title: "Care at home", tone: "border-emerald-600" },
-	{ category: "follow_up", title: "Appointments", tone: "border-slate-500" },
+	{
+		category: "care",
+		title: "Care at home",
+		dot: "bg-tone-care",
+		tone: "border-tone-care",
+	},
+	{
+		category: "follow_up",
+		title: "Appointments",
+		dot: "bg-tone-follow-up",
+		tone: "border-tone-follow-up",
+	},
 ];
 
 export const groupItems = (items: DischargeItem[]) =>

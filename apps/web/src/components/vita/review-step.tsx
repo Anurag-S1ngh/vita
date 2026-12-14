@@ -3,7 +3,7 @@
 import { Button } from "@vita/ui/components/button";
 import { Label } from "@vita/ui/components/label";
 import { Textarea } from "@vita/ui/components/textarea";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { translateDischarge } from "@/app/actions";
 import {
@@ -12,6 +12,12 @@ import {
 	sections,
 	withAction,
 } from "@/components/vita/sections";
+import {
+	CategoryHeading,
+	ErrorNotice,
+	PageIntro,
+	Pending,
+} from "@/components/vita/ui";
 import { callAction, connectionLost } from "@/lib/browser";
 import type { Discharge, ItemCategory } from "@/lib/extract";
 import type { VitaSession } from "@/lib/session";
@@ -104,96 +110,91 @@ export const ReviewStep = ({
 
 	if (pending) {
 		return (
-			<div
-				aria-live="polite"
-				className="flex flex-col items-center gap-3 py-20 text-center"
-			>
-				<Loader2 aria-hidden className="size-8 animate-spin" />
-				<p className="text-lg font-medium">Writing it in {session.language}…</p>
-				<p className="text-muted-foreground text-sm">
-					This can take up to a minute.
-				</p>
-			</div>
+			<Pending
+				hint="This can take up to a minute."
+				title={`Writing it in ${session.language}…`}
+			/>
 		);
 	}
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="flex flex-col gap-2">
-				<h1 className="text-2xl font-semibold">Check what Vita read</h1>
-				<p className="text-muted-foreground">
-					Compare with your papers. Fix any mistakes before continuing. Each
-					item shows the line it came from.
-				</p>
-			</div>
+		<div className="flex flex-col gap-10">
+			<PageIntro
+				intro="Compare with your papers. Fix any mistakes before continuing. Each item shows the line it came from."
+				meta={`${discharge.items.length} instructions found`}
+				title="Check what Vita read"
+			/>
 
 			{groupItems(discharge.items).map((section) => (
-				<section
-					className={`flex flex-col gap-3 border-l-4 pl-3 ${section.tone}`}
-					key={section.category}
-				>
-					<h2 className="text-lg font-semibold">{section.title}</h2>
-					{section.items.map((item) => (
-						<div className="flex flex-col gap-1" key={item.id}>
-							<div className="flex items-center justify-between gap-2">
-								<Label
-									className="text-muted-foreground text-xs"
-									htmlFor={item.id}
-								>
-									From line {item.sourceLine}
-								</Label>
-								<select
-									aria-label="Type of instruction"
-									className="bg-background border px-1 text-xs"
-									onChange={(event) =>
-										setCategory(item.id, event.target.value as ItemCategory)
-									}
-									value={item.category}
-								>
-									{sections.map((option) => (
-										<option key={option.category} value={option.category}>
-											{option.title}
-										</option>
-									))}
-								</select>
-							</div>
-							<div className="flex gap-2">
+				<section className="flex flex-col gap-3" key={section.category}>
+					<CategoryHeading dot={section.dot}>{section.title}</CategoryHeading>
+					<ul className="flex flex-col gap-2">
+						{section.items.map((item) => (
+							<li
+								className="bg-card flex flex-col gap-3 rounded-2xl p-5 sm:p-6"
+								key={item.id}
+							>
+								<div className="flex flex-wrap items-center justify-between gap-2">
+									<Label
+										className="text-muted-foreground font-normal"
+										htmlFor={item.id}
+									>
+										From line {item.sourceLine}
+									</Label>
+									<div className="flex items-center gap-1">
+										<select
+											aria-label="Type of instruction"
+											className="vita-select h-11 max-w-[14rem] text-sm pointer-fine:h-8"
+											onChange={(event) =>
+												setCategory(item.id, event.target.value as ItemCategory)
+											}
+											value={item.category}
+										>
+											{sections.map((option) => (
+												<option key={option.category} value={option.category}>
+													{option.title}
+												</option>
+											))}
+										</select>
+										<Button
+											aria-label="Remove this item"
+											className="text-muted-foreground hover:text-destructive"
+											onClick={() => removeItem(item.id)}
+											size="icon-sm"
+											variant="ghost"
+										>
+											<Trash2 aria-hidden />
+										</Button>
+									</div>
+								</div>
 								<Textarea
-									className="text-base"
+									className="min-h-16"
 									id={item.id}
 									onChange={(event) => editItem(item.id, event.target.value)}
 									value={item.sourceText}
 								/>
-								<Button
-									aria-label="Remove this item"
-									onClick={() => removeItem(item.id)}
-									size="icon-lg"
-									variant="ghost"
-								>
-									<Trash2 aria-hidden />
-								</Button>
-							</div>
-						</div>
-					))}
+							</li>
+						))}
+					</ul>
 				</section>
 			))}
 
-			<details className="border p-3">
-				<summary className="cursor-pointer font-medium">
+			<details className="vita-disclosure bg-card rounded-2xl p-5 sm:p-6">
+				<summary className="text-heading font-semibold">
 					Something missing? See the full document
 				</summary>
-				<ol className="mt-3 flex flex-col gap-1 text-sm">
+				<ol className="mt-4 flex flex-col text-[0.9375rem]">
 					{discharge.lines.map((line, index) => (
 						<li
-							className="flex items-start gap-2"
+							className="flex items-start gap-3 border-t py-2.5"
 							// biome-ignore lint/suspicious/noArrayIndexKey: lines never reorder; the index is the line number
 							key={index}
 						>
-							<span className="text-muted-foreground w-6 shrink-0">
+							<span className="text-taupe w-6 shrink-0 text-right tabular-nums">
 								{index + 1}
 							</span>
 							<span className="flex-1">{line}</span>
-							{!usedLines.has(index + 1) && (
+							{usedLines.has(index + 1) ? null : (
 								<Button
 									onClick={() => addLine(index)}
 									size="xs"
@@ -207,14 +208,15 @@ export const ReviewStep = ({
 				</ol>
 			</details>
 
-			<fieldset className="flex flex-col gap-4 border p-4">
-				<legend className="px-1 font-medium">
+			<fieldset className="bg-card flex flex-col gap-6 rounded-2xl p-5 sm:p-7">
+				{/* Floated so the legend sits inside the padded box like any heading. */}
+				<legend className="type-title float-start w-full">
 					How should Vita explain it?
 				</legend>
-				<div className="flex flex-col gap-1">
+				<div className="clear-both flex flex-col gap-2">
 					<Label htmlFor="language">Language</Label>
 					<select
-						className="bg-background h-11 border px-2 text-base"
+						className="vita-select"
 						id="language"
 						onChange={(event) =>
 							onChange({
@@ -233,42 +235,57 @@ export const ReviewStep = ({
 						))}
 					</select>
 				</div>
-				<div className="flex flex-col gap-1">
-					<span className="text-sm font-medium">Words</span>
-					<div className="flex gap-4">
+				<div className="flex flex-col gap-2">
+					<span className="text-heading text-sm font-medium" id="level-label">
+						Words
+					</span>
+					<div
+						aria-labelledby="level-label"
+						className="grid gap-2 sm:grid-cols-2"
+						role="radiogroup"
+					>
 						{(
 							[
-								["very-simple", "Very simple"],
-								["simple", "Simple"],
-							] as [ReadingLevel, string][]
-						).map(([value, label]) => (
-							<label className="flex items-center gap-2" key={value}>
+								[
+									"very-simple",
+									"Very simple",
+									"Short sentences, everyday words",
+								],
+								["simple", "Simple", "A little more detail"],
+							] as [ReadingLevel, string, string][]
+						).map(([value, label, hint]) => (
+							<label
+								className="has-checked:border-primary has-checked:bg-secondary hover:bg-hover has-focus-visible:outline-ring flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-colors duration-200 has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
+								key={value}
+							>
 								<input
 									checked={session.level === value}
+									className="mt-0.5 outline-none"
 									name="level"
 									onChange={() =>
 										onChange({ level: value, translations: [], questions: [] })
 									}
 									type="radio"
 								/>
-								{label}
+								<span className="flex flex-col">
+									<span className="text-heading font-medium">{label}</span>
+									<span className="text-muted-foreground text-sm">{hint}</span>
+								</span>
 							</label>
 						))}
 					</div>
 				</div>
 			</fieldset>
 
-			{error ? (
-				<p
-					className="border-destructive bg-destructive/10 text-destructive border p-3"
-					role="alert"
-				>
-					{error}
-				</p>
-			) : null}
+			{error ? <ErrorNotice message={error} /> : null}
 
-			<Button className="h-14 text-base" onClick={translate}>
+			<Button
+				className="h-auto min-h-12 py-2 whitespace-normal"
+				onClick={translate}
+				size="lg"
+			>
 				Looks right — explain it in {session.language}
+				<ArrowRight aria-hidden />
 			</Button>
 		</div>
 	);

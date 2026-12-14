@@ -2,7 +2,9 @@
 
 import { Button } from "@vita/ui/components/button";
 import { Phone, Printer } from "lucide-react";
+import { Wordmark } from "@/components/header";
 import { groupItems, sectionTitle } from "@/components/vita/sections";
+import { CategoryHeading, PageIntro } from "@/components/vita/ui";
 import type { Discharge } from "@/lib/extract";
 import type { VitaSession } from "@/lib/session";
 import { languages } from "@/lib/session";
@@ -32,39 +34,42 @@ export const CardStep = ({ session }: { session: VitaSession }) => {
 	);
 
 	return (
-		<div className="flex flex-col gap-4">
-			<div className="flex items-center justify-between gap-4 print:hidden">
-				<div>
-					<h1 className="text-2xl font-semibold">{t(ui, "navCard")}</h1>
-					<p className="text-muted-foreground text-sm">{t(ui, "cardIntro")}</p>
-				</div>
-				<Button onClick={() => window.print()}>
-					<Printer aria-hidden /> {t(ui, "print")}
-				</Button>
+		<div className="flex flex-col gap-8">
+			<div className="print:hidden">
+				<PageIntro
+					actions={
+						<Button onClick={() => window.print()}>
+							<Printer aria-hidden /> {t(ui, "print")}
+						</Button>
+					}
+					intro={t(ui, "cardIntro")}
+					title={t(ui, "navCard")}
+				/>
 			</div>
 
 			<article
-				className="border-foreground flex flex-col gap-4 border-2 p-5 print:border-black print:text-black"
+				className="bg-popover flex flex-col gap-7 rounded-3xl p-6 shadow-(--shadow-float) sm:p-10 print:rounded-none print:border-2 print:border-black print:bg-white print:p-5 print:text-black print:shadow-none"
 				lang={code}
 			>
+				<Wordmark className="text-[1.75rem]" />
 				{discharge.phones.length > 0 ? (
-					<div className="border-foreground flex flex-wrap items-center gap-3 border-2 p-3 print:border-black">
+					<div className="bg-heading text-background flex flex-wrap items-center gap-3 rounded-2xl p-5 sm:p-6 print:rounded-none print:border-2 print:border-black print:bg-white print:text-black">
 						<Phone aria-hidden className="size-6" />
-						<p className="text-2xl font-bold">
+						<p className="text-2xl font-semibold tracking-[-0.01em] tabular-nums">
 							{discharge.phones.join("  ·  ")}
 						</p>
 					</div>
 				) : null}
 				{groups.map((group) => (
 					<section
-						className={`flex flex-col gap-1 border-l-8 pl-3 ${group.tone} break-inside-avoid`}
+						className={`flex break-inside-avoid flex-col gap-2 print:border-l-8 print:pl-4 ${group.tone}`}
 						key={group.category}
 					>
-						<h2 className="text-xl font-bold" dir="auto">
+						<CategoryHeading dot={group.dot}>
 							{sectionTitle(session, group.category)}
-						</h2>
+						</CategoryHeading>
 						<ul
-							className="flex list-disc flex-col gap-1 pl-5 text-lg"
+							className="text-heading marker:text-taupe flex list-disc flex-col gap-1.5 pl-[2.6rem] text-lg leading-[1.45]"
 							dir="auto"
 						>
 							{group.items.map((item) => (
@@ -73,7 +78,10 @@ export const CardStep = ({ session }: { session: VitaSession }) => {
 						</ul>
 					</section>
 				))}
-				<p className="text-xs" lang="en">
+				<p
+					className="text-muted-foreground border-t pt-5 text-sm print:text-xs print:text-black"
+					lang="en"
+				>
 					Made with Vita from the hospital's discharge papers. If anything
 					differs from your papers, follow your papers and your care team.
 					Emergency: 911.

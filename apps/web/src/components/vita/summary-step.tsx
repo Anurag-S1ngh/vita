@@ -3,6 +3,7 @@
 import { Button } from "@vita/ui/components/button";
 import { Printer } from "lucide-react";
 import { withAction } from "@/components/vita/sections";
+import { FinePrint, Notice, PageIntro } from "@/components/vita/ui";
 import type { Discharge } from "@/lib/extract";
 import type { VitaSession } from "@/lib/session";
 import type { TeachBack } from "@/lib/teach-back";
@@ -15,10 +16,10 @@ const verdictLabel: Record<TeachBack["verdict"], string> = {
 };
 
 const verdictTone: Record<TeachBack["verdict"], string> = {
-	understood: "text-emerald-700 dark:text-emerald-400",
-	partial: "text-amber-700 dark:text-amber-400",
-	misunderstood: "text-amber-700 dark:text-amber-400",
-	dangerous: "font-bold text-red-700 dark:text-red-400",
+	understood: "bg-success-tint text-success font-medium",
+	partial: "bg-warning-tint text-warning font-medium",
+	misunderstood: "bg-warning-tint text-warning font-medium",
+	dangerous: "bg-destructive text-white font-bold dark:text-black",
 };
 
 export const SummaryStep = ({ session }: { session: VitaSession }) => {
@@ -40,76 +41,110 @@ export const SummaryStep = ({ session }: { session: VitaSession }) => {
 	const flagged = rows.filter((r) => r.everDangerous);
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="flex items-start justify-between gap-4">
-				<div className="flex flex-col gap-1">
-					<h1 className="text-2xl font-semibold">Teach-back summary</h1>
-					<p className="text-muted-foreground text-sm">
+		<div className="flex flex-col gap-8">
+			<PageIntro
+				actions={
+					<Button onClick={() => window.print()} variant="secondary">
+						<Printer aria-hidden /> Print
+					</Button>
+				}
+				intro={
+					<span className="text-base">
 						For the nurse or care team · in English · caregiver language:{" "}
 						{session.language} · {new Date().toLocaleString()}
-					</p>
-				</div>
-				<Button
-					className="print:hidden"
-					onClick={() => window.print()}
-					variant="outline"
-				>
-					<Printer aria-hidden /> Print
-				</Button>
-			</div>
+					</span>
+				}
+				title="Teach-back summary"
+			/>
 
-			<dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-				<div className="border p-3">
+			<dl className="grid grid-cols-2 gap-2">
+				<div className="bg-card flex flex-col-reverse gap-2 rounded-2xl p-5 sm:p-6 print:border print:border-black">
 					<dt className="text-muted-foreground text-sm">
 						Understood (last answer)
 					</dt>
-					<dd className="text-2xl font-semibold">
-						{understood} / {rows.length}
+					<dd className="type-display tabular-nums">
+						{understood}
+						<span className="text-taupe"> / {rows.length}</span>
 					</dd>
 				</div>
 				<div
-					className={`border p-3 ${flagged.length > 0 ? "border-red-600" : ""}`}
+					className={`flex flex-col-reverse gap-2 rounded-xl p-5 sm:p-6 print:border print:border-black ${flagged.length > 0 ? "bg-destructive-tint" : "bg-card"}`}
 				>
-					<dt className="text-muted-foreground text-sm">Dangerous answers</dt>
-					<dd className="text-2xl font-semibold">{flagged.length}</dd>
+					<dt
+						className={
+							flagged.length > 0
+								? "text-destructive text-sm font-medium"
+								: "text-muted-foreground text-sm"
+						}
+					>
+						Dangerous answers
+					</dt>
+					<dd
+						className={`type-display tabular-nums ${flagged.length > 0 ? "text-destructive" : ""}`}
+					>
+						{flagged.length}
+					</dd>
 				</div>
 			</dl>
 
 			{flagged.length > 0 ? (
-				<p className="border-2 border-red-600 bg-red-600/10 p-3" role="alert">
-					<strong>Review with the caregiver before discharge:</strong>{" "}
-					{flagged.map((r) => (r.item ? withAction(r.item) : "")).join(" · ")}
-				</p>
+				<Notice
+					className="border-destructive border-2"
+					role="alert"
+					tone="danger"
+				>
+					<p>
+						<strong className="text-heading">
+							Review with the caregiver before discharge:
+						</strong>{" "}
+						{flagged.map((r) => (r.item ? withAction(r.item) : "")).join(" · ")}
+					</p>
+				</Notice>
 			) : null}
 
 			{rows.length === 0 ? (
 				<p className="text-muted-foreground">No questions answered yet.</p>
 			) : (
-				<ol className="flex flex-col gap-4">
+				<ol className="flex flex-col gap-2">
 					{rows.map((row) => (
-						<li className="flex flex-col gap-2 border p-3" key={row.item?.id}>
-							<p>
+						<li
+							className="bg-card flex break-inside-avoid flex-col gap-4 rounded-2xl p-5 sm:p-6 print:rounded-none print:border print:border-black"
+							key={row.item?.id}
+						>
+							<div className="flex flex-col gap-1">
 								<span className="text-muted-foreground text-sm">
-									Instruction (line {row.item?.sourceLine}):
-								</span>{" "}
-								{row.item ? withAction(row.item) : null}
-							</p>
+									Instruction (line {row.item?.sourceLine})
+								</span>
+								<p className="text-heading font-medium">
+									{row.item ? withAction(row.item) : null}
+								</p>
+							</div>
 							<p className="text-sm">
 								<span className="text-muted-foreground">Question asked:</span>{" "}
 								<span dir="auto">{row.question}</span>
 							</p>
 							<ul className="flex flex-col gap-2">
 								{row.attempts.map((attempt, n) => (
-									<li className="border-l-2 pl-2 text-sm" key={attempt.at}>
+									<li
+										className="bg-background flex flex-col gap-1 rounded-lg p-3 text-sm print:border print:border-black"
+										key={attempt.at}
+									>
+										<span className="flex flex-wrap items-center gap-2">
+											<span className="text-muted-foreground">
+												Answer {n + 1}
+											</span>
+											<span
+												className={`rounded-full px-2 py-0.5 text-xs ${verdictTone[attempt.verdict]}`}
+											>
+												{verdictLabel[attempt.verdict]}
+											</span>
+										</span>
+										<span className="text-heading" dir="auto">
+											“{attempt.answer}”
+										</span>
 										<span className="text-muted-foreground">
-											Answer {n + 1}:
-										</span>{" "}
-										<span dir="auto">"{attempt.answer}"</span>
-										<br />
-										<span className={verdictTone[attempt.verdict]}>
-											{verdictLabel[attempt.verdict]}
-										</span>{" "}
-										— {attempt.reason}
+											{attempt.reason}
+										</span>
 									</li>
 								))}
 							</ul>
@@ -118,11 +153,11 @@ export const SummaryStep = ({ session }: { session: VitaSession }) => {
 				</ol>
 			)}
 
-			<p className="text-muted-foreground text-xs">
+			<FinePrint>
 				Generated by Vita, an AI communication aid. Verdicts are AI estimates
 				from the caregiver's own words and may be wrong. Confirm understanding
 				in person.
-			</p>
+			</FinePrint>
 		</div>
 	);
 };

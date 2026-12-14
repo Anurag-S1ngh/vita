@@ -3,32 +3,39 @@ import { cn } from "@vita/ui/lib/utils";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 
-const buttonVariants = cva(
-	"group/button focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 inline-flex shrink-0 items-center justify-center rounded-none border border-transparent bg-clip-padding text-xs font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:ring-1 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-1 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+/*
+ * Espresso is the action colour: `default` is the filled button,
+ * `secondary` the sand companion, `ghost` quiet navigation.
+ */
+const buttonCva = cva(
+	"group/button aria-invalid:border-destructive inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-transparent font-sans font-medium tracking-[-0.04em] whitespace-nowrap transition-[background-color,color,border-color,transform] duration-200 ease-(--ease-standard) select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 	{
 		variants: {
 			variant: {
-				default: "bg-primary text-primary-foreground hover:bg-primary/80",
-				outline:
-					"border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+				default:
+					"bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:bg-primary-hover",
 				secondary:
-					"bg-secondary text-secondary-foreground aria-expanded:bg-secondary aria-expanded:text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]",
+					"bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary-hover",
+				outline:
+					"border-border text-foreground hover:bg-hover aria-expanded:bg-hover bg-transparent",
+				pill: "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary-hover rounded-full",
 				ghost:
-					"hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+					"text-foreground hover:bg-hover aria-expanded:bg-hover rounded-md",
 				destructive:
-					"bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-				link: "text-primary underline-offset-4 hover:underline",
+					"bg-destructive hover:bg-destructive/90 text-white dark:text-black",
+				link: "text-foreground rounded-sm underline decoration-dashed decoration-1 underline-offset-4 hover:decoration-solid",
 			},
 			size: {
-				default:
-					"h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-				xs: "h-6 gap-1 rounded-none px-2 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-				sm: "h-7 gap-1 rounded-none px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-				lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-				icon: "size-8",
-				"icon-xs": "size-6 rounded-none [&_svg:not([class*='size-'])]:size-3",
-				"icon-sm": "size-7 rounded-none",
-				"icon-lg": "size-9",
+				default: "h-10 gap-2 px-4 text-[0.9375rem]",
+				xs: "h-7 gap-1 rounded-md px-2.5 text-[0.8125rem] [&_svg:not([class*='size-'])]:size-3.5",
+				sm: "h-9 gap-1.5 px-3.5 text-sm pointer-coarse:h-11",
+				lg: "h-11 gap-2 px-5 text-base",
+				/* Header controls: compact with a mouse, 44px where fingers tap. */
+				nav: "h-9 gap-1.5 px-3 text-sm pointer-coarse:h-11",
+				icon: "size-10",
+				"icon-xs": "size-7 rounded-md [&_svg:not([class*='size-'])]:size-3.5",
+				"icon-sm": "size-9 pointer-coarse:size-11",
+				"icon-lg": "size-11 [&_svg:not([class*='size-'])]:size-5",
 			},
 		},
 		defaultVariants: {
@@ -38,15 +45,19 @@ const buttonVariants = cva(
 	}
 );
 
+/** Variant classes, merged so a variant's radius or border wins over the base. */
+const buttonVariants = (props?: Parameters<typeof buttonCva>[0]) =>
+	cn(buttonCva(props));
+
 function Button({
 	className,
 	variant = "default",
 	size = "default",
 	...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonCva>) {
 	return (
 		<ButtonPrimitive
-			className={cn(buttonVariants({ variant, size, className }))}
+			className={buttonVariants({ variant, size, className })}
 			data-slot="button"
 			{...props}
 		/>

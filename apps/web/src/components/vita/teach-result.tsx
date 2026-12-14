@@ -1,21 +1,23 @@
 "use client";
 
 import { Button } from "@vita/ui/components/button";
-import { Phone, Volume2 } from "lucide-react";
+import { ArrowRight, RotateCcw, Volume2 } from "lucide-react";
+import { Notice, PhoneLink } from "@/components/vita/ui";
 import { speak } from "@/lib/browser";
 import type { TeachBackResult } from "@/lib/session";
 import type { TeachBack } from "@/lib/teach-back";
 import type { UiTranslations } from "@/lib/ui-text";
 import { t } from "@/lib/ui-text";
 
-const NON_DIAL_CHARS = /[^\d+]/gu;
-
 // Verdict names double as UI text keys for the feedback title.
-const box: Record<TeachBack["verdict"], string> = {
-	understood: "border-emerald-600 bg-emerald-600/10",
-	partial: "border-amber-500 bg-amber-500/10",
-	misunderstood: "border-amber-600 bg-amber-600/10",
-	dangerous: "border-red-600 bg-red-600/15",
+const verdictTone: Record<
+	TeachBack["verdict"],
+	"success" | "warning" | "danger"
+> = {
+	understood: "success",
+	partial: "warning",
+	misunderstood: "warning",
+	dangerous: "danger",
 };
 
 interface TeachResultProps {
@@ -42,55 +44,67 @@ export const TeachResult = ({
 	const understood = result.verdict === "understood";
 	const dangerous = result.verdict === "dangerous";
 	return (
-		<div
-			className={`flex flex-col gap-3 border-2 p-4 ${box[result.verdict]}`}
-			role={dangerous ? "alert" : "status"}
-		>
-			<p className="text-xl font-semibold">{t(ui, result.verdict)}</p>
-			{understood ? null : (
-				<>
-					<p className="text-sm">{t(ui, "instructionSays")}</p>
-					<div className="flex items-start gap-3">
-						<p className="flex-1 text-lg" dir="auto" lang={lang}>
-							{instruction}
-						</p>
-						<Button
-							aria-label={t(ui, "readAloud")}
-							onClick={() => speak([{ text: instruction, lang }], 0.85)}
-							size="icon-lg"
-							variant="outline"
-						>
-							<Volume2 aria-hidden />
-						</Button>
-					</div>
-				</>
-			)}
-			{dangerous ? (
-				<div className="flex flex-wrap gap-2">
-					{phones.map((phone) => (
-						<a
-							className="flex h-11 items-center gap-2 bg-red-700 px-4 text-white"
-							href={`tel:${phone.replace(NON_DIAL_CHARS, "")}`}
-							key={phone}
-						>
-							<Phone aria-hidden className="size-4" /> {t(ui, "callCareTeam")}:{" "}
-							{phone}
-						</a>
-					))}
-				</div>
-			) : null}
-			<details className="text-sm">
-				<summary className="cursor-pointer">{t(ui, "forNurse")}</summary>
-				<p className="mt-1">{result.reason}</p>
-			</details>
-			<div className="flex gap-2">
+		<div className="flex flex-col gap-4">
+			<Notice
+				className={dangerous ? "border-destructive border-2" : undefined}
+				role={dangerous ? "alert" : "status"}
+				tone={verdictTone[result.verdict]}
+			>
+				<p className="type-subtitle">{t(ui, result.verdict)}</p>
 				{understood ? null : (
-					<Button className="h-11" onClick={onRetry} variant="outline">
-						{t(ui, "tryAgain")}
+					<div className="flex flex-col gap-2">
+						<p className="text-muted-foreground text-sm">
+							{t(ui, "instructionSays")}
+						</p>
+						<div className="bg-background/70 flex items-start gap-3 rounded-xl p-4">
+							<p
+								className="text-heading flex-1 text-lg leading-[1.5]"
+								dir="auto"
+								lang={lang}
+							>
+								{instruction}
+							</p>
+							<Button
+								aria-label={t(ui, "readAloud")}
+								onClick={() => speak([{ text: instruction, lang }], 0.85)}
+								size="icon-lg"
+								variant="secondary"
+							>
+								<Volume2 aria-hidden />
+							</Button>
+						</div>
+					</div>
+				)}
+				{dangerous && phones.length > 0 ? (
+					<div className="flex flex-wrap gap-2">
+						{phones.map((phone) => (
+							<PhoneLink
+								danger
+								key={phone}
+								label={t(ui, "callCareTeam")}
+								phone={phone}
+							/>
+						))}
+					</div>
+				) : null}
+				<details className="vita-disclosure text-sm">
+					<summary className="text-muted-foreground hover:text-heading w-fit transition-colors duration-200">
+						{t(ui, "forNurse")}
+					</summary>
+					<p className="mt-2" lang="en">
+						{result.reason}
+					</p>
+				</details>
+			</Notice>
+			<div className="flex flex-wrap gap-2">
+				{understood ? null : (
+					<Button onClick={onRetry} size="lg" variant="secondary">
+						<RotateCcw aria-hidden /> {t(ui, "tryAgain")}
 					</Button>
 				)}
-				<Button className="h-11" onClick={onNext}>
+				<Button onClick={onNext} size="lg">
 					{isLast ? t(ui, "seeSummary") : t(ui, "nextQuestion")}
+					<ArrowRight aria-hidden />
 				</Button>
 			</div>
 		</div>
