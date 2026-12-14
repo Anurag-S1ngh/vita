@@ -6,6 +6,7 @@ import { groupItems, sectionTitle } from "@/components/vita/sections";
 import type { Discharge } from "@/lib/extract";
 import type { VitaSession } from "@/lib/session";
 import { languages } from "@/lib/session";
+import { t } from "@/lib/ui-text";
 
 /** Emergencies and medicines matter most on the fridge; care notes stay in the app. */
 const CARD_CATEGORIES = new Set([
@@ -18,11 +19,12 @@ const CARD_CATEGORIES = new Set([
 
 export const CardStep = ({ session }: { session: VitaSession }) => {
 	const discharge = session.discharge as Discharge;
+	const { ui } = session;
 	const code =
 		languages.find((l) => l.name === session.language)?.code ?? "en-US";
 	const byId = new Map(
-		session.translations.flatMap((t) =>
-			"failed" in t ? [] : [[t.id, t.simple] as const]
+		session.translations.flatMap((tr) =>
+			"failed" in tr ? [] : [[tr.id, tr.simple] as const]
 		)
 	);
 	const groups = groupItems(discharge.items).filter((g) =>
@@ -33,13 +35,11 @@ export const CardStep = ({ session }: { session: VitaSession }) => {
 		<div className="flex flex-col gap-4">
 			<div className="flex items-center justify-between gap-4 print:hidden">
 				<div>
-					<h1 className="text-2xl font-semibold">Fridge card</h1>
-					<p className="text-muted-foreground text-sm">
-						Print this page and keep it where everyone can see it.
-					</p>
+					<h1 className="text-2xl font-semibold">{t(ui, "navCard")}</h1>
+					<p className="text-muted-foreground text-sm">{t(ui, "cardIntro")}</p>
 				</div>
 				<Button onClick={() => window.print()}>
-					<Printer aria-hidden /> Print
+					<Printer aria-hidden /> {t(ui, "print")}
 				</Button>
 			</div>
 

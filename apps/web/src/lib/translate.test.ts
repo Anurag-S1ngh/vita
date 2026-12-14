@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { isValidTranslation } from "@/lib/translate";
+import { isValidTranslation, parseUiReply } from "@/lib/translate";
 
 const source =
 	"Limit salt to less than 2,000 mg per day. Call 911 if chest pain.";
@@ -39,4 +39,17 @@ test("rejects a dropped number, chatter, or an empty field", () => {
 	expect(isValidTranslation(source, { simple: "x", backTranslation: "" })).toBe(
 		false
 	);
+});
+
+test("UI reply keeps known keys and drops lines that lost a number", () => {
+	expect(
+		parseUiReply(
+			[
+				"back|Atrás",
+				"emergency|En una emergencia, llame al servicio.",
+				"madeUp|x",
+				"chatter",
+			].join("\n")
+		)
+	).toEqual({ back: "Atrás" });
 });

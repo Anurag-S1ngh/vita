@@ -1,5 +1,5 @@
 const WINDOW_MS = 10 * 60 * 1000;
-const MAX_CALLS = 40;
+const MAX_CALLS = 60;
 
 const hits = new Map<string, number[]>();
 

@@ -24,6 +24,7 @@ import {
 	newSession,
 	saveSession,
 } from "@/lib/session";
+import { t } from "@/lib/ui-text";
 
 const previousStep: Record<Step, Step | null> = {
 	upload: null,
@@ -67,11 +68,11 @@ export default function Home() {
 				<nav className="flex items-center justify-between print:hidden">
 					{back ? (
 						<Button onClick={() => update({ step: back })} variant="ghost">
-							<ArrowLeft aria-hidden /> Back
+							<ArrowLeft aria-hidden /> {t(session.ui, "back")}
 						</Button>
 					) : null}
 					<Button onClick={deleteAll} variant="destructive">
-						<Trash2 aria-hidden /> Delete everything
+						<Trash2 aria-hidden /> {t(session.ui, "deleteAll")}
 					</Button>
 				</nav>
 			)}
@@ -96,8 +97,8 @@ export default function Home() {
 			{session.step === "review" ? (
 				<ReviewStep
 					onChange={update}
-					onTranslated={(translations) =>
-						update({ translations, step: "listen" })
+					onTranslated={(translations, ui) =>
+						update({ translations, ui, step: "listen" })
 					}
 					session={session}
 				/>
@@ -107,21 +108,21 @@ export default function Home() {
 					<ListenStep session={session} />
 					<div className="bg-background sticky bottom-0 grid gap-2 border-t py-3 sm:grid-cols-3">
 						<Button className="h-12" onClick={() => update({ step: "teach" })}>
-							<ClipboardCheck aria-hidden /> Check my understanding
+							<ClipboardCheck aria-hidden /> {t(session.ui, "navCheck")}
 						</Button>
 						<Button
 							className="h-12"
 							onClick={() => update({ step: "ask" })}
 							variant="outline"
 						>
-							<MessageCircleQuestion aria-hidden /> Ask a question
+							<MessageCircleQuestion aria-hidden /> {t(session.ui, "navAsk")}
 						</Button>
 						<Button
 							className="h-12"
 							onClick={() => update({ step: "card" })}
 							variant="outline"
 						>
-							<Printer aria-hidden /> Fridge card
+							<Printer aria-hidden /> {t(session.ui, "navCard")}
 						</Button>
 					</div>
 				</>

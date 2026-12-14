@@ -15,6 +15,7 @@ import {
 import type { Discharge } from "@/lib/extract";
 import type { VitaSession } from "@/lib/session";
 import { languages } from "@/lib/session";
+import { t } from "@/lib/ui-text";
 
 const NON_DIAL_CHARS = /[^\d+]/gu;
 
@@ -25,6 +26,7 @@ interface AskStepProps {
 
 export const AskStep = ({ session, onChange }: AskStepProps) => {
 	const discharge = session.discharge as Discharge;
+	const { ui } = session;
 	const code =
 		languages.find((l) => l.name === session.language)?.code ?? "en-US";
 	const [question, setQuestion] = useState("");
@@ -82,12 +84,8 @@ export const AskStep = ({ session, onChange }: AskStepProps) => {
 	return (
 		<div className="flex flex-col gap-6">
 			<div className="flex flex-col gap-2">
-				<h1 className="text-2xl font-semibold">Ask about your papers</h1>
-				<p className="text-muted-foreground">
-					Vita answers only from your discharge papers and shows where it found
-					the answer. If your papers don't say, Vita will tell you to call your
-					care team.
-				</p>
+				<h1 className="text-2xl font-semibold">{t(ui, "askTitle")}</h1>
+				<p className="text-muted-foreground">{t(ui, "askIntro")}</p>
 			</div>
 
 			<ol className="flex flex-col gap-4">
@@ -107,7 +105,7 @@ export const AskStep = ({ session, onChange }: AskStepProps) => {
 										{turn.answer}
 									</p>
 									<Button
-										aria-label="Read the answer aloud"
+										aria-label={t(ui, "readAloud")}
 										onClick={() =>
 											speak([{ text: turn.answer ?? "", lang: code }], 0.85)
 										}
@@ -118,11 +116,11 @@ export const AskStep = ({ session, onChange }: AskStepProps) => {
 									</Button>
 								</div>
 								<div className="text-muted-foreground text-sm">
-									<p className="font-medium">From your papers:</p>
+									<p className="font-medium">{t(ui, "fromPapers")}</p>
 									<ul>
 										{turn.lines.map((line) => (
 											<li key={line}>
-												Line {line}: “{discharge.lines[line - 1]}”
+												{t(ui, "line")} {line}: “{discharge.lines[line - 1]}”
 											</li>
 										))}
 									</ul>
@@ -133,10 +131,7 @@ export const AskStep = ({ session, onChange }: AskStepProps) => {
 								className="flex flex-col gap-2 border-2 border-amber-500 bg-amber-500/10 p-3"
 								role="status"
 							>
-								<p className="font-medium">
-									Your discharge papers don't answer this, so Vita won't guess.
-									Please ask your care team.
-								</p>
+								<p className="font-medium">{t(ui, "askRefusal")}</p>
 								<div className="flex flex-wrap gap-2">
 									{discharge.phones.map((phone) => (
 										<a
@@ -155,7 +150,7 @@ export const AskStep = ({ session, onChange }: AskStepProps) => {
 			</ol>
 
 			<div className="flex flex-col gap-2">
-				<Label htmlFor="question">Your question (any language)</Label>
+				<Label htmlFor="question">{t(ui, "askLabel")}</Label>
 				<Textarea
 					className="text-base"
 					dir="auto"
@@ -175,7 +170,7 @@ export const AskStep = ({ session, onChange }: AskStepProps) => {
 				<div className="flex gap-2">
 					{micSupported ? (
 						<Button
-							aria-label={listening ? "Stop listening" : "Ask by voice"}
+							aria-label={listening ? t(ui, "stopListening") : "Ask by voice"}
 							className="h-12"
 							onClick={toggleMic}
 							variant={listening ? "destructive" : "outline"}
@@ -193,15 +188,12 @@ export const AskStep = ({ session, onChange }: AskStepProps) => {
 						) : (
 							<Send aria-hidden />
 						)}
-						Ask Vita
+						{t(ui, "askButton")}
 					</Button>
 				</div>
 			</div>
 
-			<p className="text-muted-foreground text-xs">
-				In an emergency, call 911. Vita is a communication aid, not medical
-				advice.
-			</p>
+			<p className="text-muted-foreground text-xs">{t(ui, "emergency")}</p>
 		</div>
 	);
 };

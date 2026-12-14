@@ -18,6 +18,8 @@ import type { Discharge } from "@/lib/extract";
 import type { TeachBackResult, VitaSession } from "@/lib/session";
 import { languages } from "@/lib/session";
 import { pickTeachBackItems } from "@/lib/teach-back";
+import type { UiTranslations } from "@/lib/ui-text";
+import { t } from "@/lib/ui-text";
 
 interface TeachStepProps {
 	onChange: (patch: Partial<VitaSession>) => void;
@@ -35,6 +37,7 @@ const ErrorBox = ({ message }: { message: string }) => (
 
 /** Fetches the questions once, then renders nothing; shown while they load. */
 const LoadQuestions = ({ session, onChange }: TeachStepProps) => {
+	const { ui } = session;
 	const [error, setError] = useState<string | null>(null);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: mounted only while questions are missing; must run once
@@ -59,7 +62,7 @@ const LoadQuestions = ({ session, onChange }: TeachStepProps) => {
 			) : (
 				<>
 					<Loader2 aria-hidden className="size-8 animate-spin" />
-					<p className="text-lg font-medium">Preparing a few questions…</p>
+					<p className="text-lg font-medium">{t(ui, "preparing")}</p>
 				</>
 			)}
 		</div>
@@ -77,9 +80,11 @@ interface AnswerFormProps {
 	onSkip: () => void;
 	onToggleMic: () => void;
 	pending: boolean;
+	ui: UiTranslations;
 }
 
 const AnswerForm = ({
+	ui,
 	answer,
 	canAnswer,
 	error,
@@ -100,16 +105,13 @@ const AnswerForm = ({
 				variant={listening ? "destructive" : "default"}
 			>
 				{listening ? <MicOff aria-hidden /> : <Mic aria-hidden />}
-				{listening ? "Stop listening" : "Tap and say your answer"}
+				{listening ? t(ui, "stopListening") : t(ui, "tapToAnswer")}
 			</Button>
 		) : (
-			<p className="text-muted-foreground text-sm">
-				Voice answers are not available in this browser. Please type your
-				answer.
-			</p>
+			<p className="text-muted-foreground text-sm">{t(ui, "noMic")}</p>
 		)}
 		<div className="flex flex-col gap-1">
-			<Label htmlFor="answer">Your answer (you can type or fix it)</Label>
+			<Label htmlFor="answer">{t(ui, "yourAnswer")}</Label>
 			<Textarea
 				className="text-base"
 				dir="auto"
@@ -130,16 +132,17 @@ const AnswerForm = ({
 				) : (
 					<CheckCircle2 aria-hidden />
 				)}
-				Check my answer
+				{t(ui, "checkAnswer")}
 			</Button>
 			<Button className="h-12" onClick={onSkip} variant="ghost">
-				Skip
+				{t(ui, "skip")}
 			</Button>
 		</div>
 	</div>
 );
 
 export const TeachStep = ({ session, onChange }: TeachStepProps) => {
+	const { ui } = session;
 	const discharge = session.discharge as Discharge;
 	const code =
 		languages.find((l) => l.name === session.language)?.code ?? "en-US";
@@ -169,7 +172,7 @@ export const TeachStep = ({ session, onChange }: TeachStepProps) => {
 	const item = picked[index];
 	const question =
 		session.questions.find((q) => q.id === item?.id)?.question ?? null;
-	const translation = session.translations.find((t) => t.id === item?.id);
+	const translation = session.translations.find((tr) => tr.id === item?.id);
 	// Sign translations already include their action ("Call 911 if…"), see review-step.
 	const english = item ? withAction(item) : "";
 	const instruction =
@@ -187,9 +190,7 @@ export const TeachStep = ({ session, onChange }: TeachStepProps) => {
 		stopListening.current = recognizeSpeech(code, setAnswer, (micError) => {
 			setListening(false);
 			if (micError && micError !== "no-speech" && micError !== "aborted") {
-				setError(
-					"The microphone did not work. You can type your answer instead."
-				);
+				setError(t(ui, "micFailed"));
 			}
 		});
 	};
@@ -239,13 +240,10 @@ export const TeachStep = ({ session, onChange }: TeachStepProps) => {
 		<div className="flex flex-col gap-6">
 			<div className="flex flex-col gap-1">
 				<p className="text-muted-foreground text-sm">
-					Question {index + 1} of {picked.length}
+					{index + 1} / {picked.length}
 				</p>
-				<h1 className="text-2xl font-semibold">Check your understanding</h1>
-				<p className="text-muted-foreground">
-					Answer in your own words, in any language. This is not a test of you —
-					it checks that your papers and Vita explained things clearly.
-				</p>
+				<h1 className="text-2xl font-semibold">{t(ui, "teachTitle")}</h1>
+				<p className="text-muted-foreground">{t(ui, "teachIntro")}</p>
 			</div>
 
 			{question ? (
@@ -258,7 +256,7 @@ export const TeachStep = ({ session, onChange }: TeachStepProps) => {
 						{question}
 					</p>
 					<Button
-						aria-label="Read the question aloud"
+						aria-label={t(ui, "readAloud")}
 						onClick={() => speak([{ text: question, lang: code }], 0.85)}
 						size="icon-lg"
 						variant="outline"
@@ -268,7 +266,7 @@ export const TeachStep = ({ session, onChange }: TeachStepProps) => {
 				</div>
 			) : (
 				<p className="border p-4" role="status">
-					Vita could not prepare this question. Skip to the next one.
+					{t(ui, "noQuestion")}
 				</p>
 			)}
 
@@ -281,6 +279,7 @@ export const TeachStep = ({ session, onChange }: TeachStepProps) => {
 					onRetry={retry}
 					phones={discharge.phones}
 					result={latest}
+					ui={session.ui}
 				/>
 			) : (
 				<AnswerForm
@@ -294,6 +293,7 @@ export const TeachStep = ({ session, onChange }: TeachStepProps) => {
 					onSkip={next}
 					onToggleMic={toggleMic}
 					pending={pending}
+					ui={session.ui}
 				/>
 			)}
 		</div>

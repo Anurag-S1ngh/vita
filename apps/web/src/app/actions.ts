@@ -6,7 +6,7 @@ import { askDocument } from "@/lib/ask";
 import { extractDischarge } from "@/lib/extract";
 import { allowCall } from "@/lib/rate-limit";
 import { scoreTeachBack, writeQuestion } from "@/lib/teach-back";
-import { readingLevels, translateItems } from "@/lib/translate";
+import { readingLevels, translateItems, translateUi } from "@/lib/translate";
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -78,11 +78,14 @@ export const translateDischarge = async (
 		return fail(BUSY);
 	}
 	const { items, level, sessionId: id } = parsed.data;
+	const lang = parsed.data.language;
 	try {
-		return {
-			ok: true,
-			data: await translateItems(items, parsed.data.language, level, id),
-		} as const;
+		const [translations, ui] = await Promise.all([
+			translateItems(items, lang, level, id),
+			// The UI is optional: English labels are an acceptable fallback.
+			lang.startsWith("English") ? {} : translateUi(lang, id).catch(() => ({})),
+		]);
+		return { ok: true, data: { translations, ui } } as const;
 	} catch {
 		return fail("Translation failed. Please try again.");
 	}

@@ -5,6 +5,7 @@ import type {
 	ReadingLevel,
 	Translation,
 } from "@/lib/translate";
+import type { UiTranslations } from "@/lib/ui-text";
 
 /** Languages offered for translation; `code` picks the device's speech voice. */
 export const languages = [
@@ -72,6 +73,7 @@ export interface VitaSession {
 	results: TeachBackResult[];
 	step: Step;
 	translations: (Translation | FailedTranslation)[];
+	ui: UiTranslations;
 }
 
 const KEY = "vita.session";
@@ -86,6 +88,7 @@ export const newSession = (): VitaSession => ({
 	questions: [],
 	results: [],
 	asks: [],
+	ui: {},
 });
 
 // shortcut: localStorage (text only, a few KB); move to IndexedDB if we ever store images.

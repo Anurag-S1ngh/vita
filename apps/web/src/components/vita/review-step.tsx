@@ -19,7 +19,10 @@ import type { ReadingLevel } from "@/lib/translate";
 
 interface ReviewStepProps {
 	onChange: (patch: Partial<VitaSession>) => void;
-	onTranslated: (translations: VitaSession["translations"]) => void;
+	onTranslated: (
+		translations: VitaSession["translations"],
+		ui: VitaSession["ui"]
+	) => void;
 	session: VitaSession;
 }
 
@@ -88,7 +91,7 @@ export const ReviewStep = ({
 				sessionId: session.id,
 			});
 			if (result.ok) {
-				onTranslated(result.data);
+				onTranslated(result.data.translations, result.data.ui);
 			} else {
 				setError(result.error);
 			}
@@ -213,6 +216,7 @@ export const ReviewStep = ({
 								language: event.target.value,
 								translations: [],
 								questions: [],
+								ui: {},
 							})
 						}
 						value={session.language}

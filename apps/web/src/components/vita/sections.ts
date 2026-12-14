@@ -59,5 +59,7 @@ const signAction: Partial<Record<ItemCategory, string>> = {
  */
 export const withAction = (item: DischargeItem) => {
 	const action = signAction[item.category];
-	return action ? `${action}: ${item.sourceText}` : item.sourceText;
+	// Table rows arrive as "cell | cell"; sentences translate and read aloud better.
+	const text = item.sourceText.replaceAll(" | ", ". ");
+	return action ? `${action}: ${text}` : text;
 };

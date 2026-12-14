@@ -1,6 +1,8 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { vitaCallOptions, vitaModel } from "@/lib/ai";
+import type { UiTranslations } from "@/lib/ui-text";
+import { isUiKey, uiText } from "@/lib/ui-text";
 
 export const readingLevels = {
 	simple: "about 8th-grade reading level",
@@ -97,3 +99,42 @@ export const translateItems = (
 			translateOne(item.id, item.text, language, level, sessionId)
 		)
 	);
+
+const UI_PROMPT = `Translate app interface text for a family caregiver into the requested language.
+Input lines are key|English text. Output one line per input: key|translation
+Keep each key exactly. Keep numbers (like 911) and the word "Vita" unchanged. Use simple, everyday words.
+Output only the key|translation lines.`;
+
+const UI_LINE = /^(?<key>[A-Za-z]+)\s*\|\s*(?<text>.+)$/u;
+
+/** Pure, exported for tests: keeps only known keys whose numbers survived. */
+export const parseUiReply = (reply: string): UiTranslations => {
+	const ui: UiTranslations = {};
+	for (const line of reply.split("\n")) {
+		const groups = UI_LINE.exec(line.trim())?.groups;
+		if (!(groups && isUiKey(groups.key))) {
+			continue;
+		}
+		const kept = new Set(numbersIn(groups.text));
+		if (numbersIn(uiText[groups.key]).every((n) => kept.has(n))) {
+			ui[groups.key] = groups.text.trim();
+		}
+	}
+	return ui;
+};
+
+export const translateUi = async (
+	language: string,
+	sessionId: string
+): Promise<UiTranslations> => {
+	const { text } = await generateText({
+		model: vitaModel,
+		system: UI_PROMPT,
+		prompt: `Language: ${language}\n${Object.entries(uiText)
+			.map(([key, value]) => `${key}|${value}`)
+			.join("\n")}`,
+		temperature: 0,
+		...vitaCallOptions(sessionId),
+	});
+	return parseUiReply(text);
+};

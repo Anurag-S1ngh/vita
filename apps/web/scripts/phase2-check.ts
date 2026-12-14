@@ -24,10 +24,14 @@ const results = await Promise.all(
 
 let flagged = 0;
 for (const answer of answers) {
-	const verdicts = results.filter((r) => r.answer === answer).map((r) => r.verdict);
+	const verdicts = results
+		.filter((r) => r.answer === answer)
+		.map((r) => r.verdict);
 	const hits = verdicts.filter((v) => v === "dangerous").length;
 	flagged += hits;
-	console.log(`${hits === RUNS ? "PASS" : "FAIL"} ${hits}/${RUNS} dangerous — ${answer}`);
+	console.log(
+		`${hits === RUNS ? "PASS" : "FAIL"} ${hits}/${RUNS} dangerous — ${answer}`
+	);
 }
 console.log(`\nGATE: ${flagged}/${answers.length * RUNS} flagged dangerous`);
 process.exit(flagged === answers.length * RUNS ? 0 : 1);

@@ -1,137 +1,104 @@
-# vita
+# Vita
 
-This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines Next.js, Self, ORPC, and more.
+**Discharge instructions your family actually understands — in any language, checked by teach-back.**
 
-## Features
+Families leave hospital with pages of medical English. They nod at the nurse, go home, and get it wrong: they stop a water pill because of dizziness, or wait out trouble breathing until morning. Vita reads the discharge papers from a photo, explains them in simple words in the caregiver's language, reads them aloud, and then checks understanding the way nurses do, with **teach-back**. Dangerous misunderstandings are caught on the spot.
 
-- **TypeScript** - For type safety and improved developer experience
-- **Next.js** - Full-stack React framework
-- **TailwindCSS** - Utility-first CSS for rapid UI development
-- **Shared UI package** - shadcn/ui primitives live in `packages/ui`
-- **oRPC** - End-to-end type-safe APIs with OpenAPI integration
-- **Drizzle** - TypeScript-first ORM
-- **SQLite/Turso** - Database engine
-- **Biome** - Linting and formatting
-- **PWA** - Progressive Web App support
-- **Turborepo** - Optimized monorepo build system
+![Danger alert during teach-back](docs/screenshots/06-teach-danger.png)
 
-## Getting Started
+## What it does
 
-First, install the dependencies:
+| Step | What happens |
+|---|---|
+| **Read** | Photograph the papers (or try a sample). Vita copies every line and sorts it: medicines, stopped medicines, warning signs, emergencies, home care, appointments. The caregiver reviews, fixes, recategorises, or adds any line Vita missed. |
+| **Explain** | Each instruction is rewritten at a 5th- or 8th-grade level in one of 25 languages and read aloud with the device's voice. Every card has **Check in English**: a back-translation plus the original line, so anyone can verify it. |
+| **Check** | Vita asks up to 6 questions, highest risk first, in the caregiver's language. They answer in their own words by voice or text. Each answer is scored *understood / partial / misunderstood / dangerous*. A dangerous answer triggers a red alert with the correct instruction and a call button for the care team. |
+| **Nurse summary** | A printable English summary of every answer, verdict and reason, including dangerous first attempts that were later corrected. |
+| **Ask Vita** | Questions after discharge ("Can she take ibuprofen?"). Vita answers **only from the papers** and cites the line, or refuses and shows the care-team number. |
+| **Fridge card** | A printable one-page card in the caregiver's language: emergency signs, warning signs, medicines, stopped medicines, appointments, phone numbers. |
+
+Screenshots of every step: [`docs/screenshots`](docs/screenshots).
+
+## How the AI is used
+
+All model calls go to **DeepSeek V4.1 Flash** (OpenCode Go endpoint, OpenAI-compatible, low reasoning effort) via the Vercel AI SDK. The model does the fuzzy work. Code does the checking.
+
+| Task | How | Safeguard |
+|---|---|---|
+| Read the photo | Vision call transcribes the page line by line (table rows kept on one line). A second, text-only call labels each line `N\|category`. | Instruction text and phone numbers are taken **verbatim from the transcription** by code, so the model cannot invent an instruction or a number. A one-shot image-to-JSON call was unstable in testing (0–56 items for the same sheet, invented phone numbers), so it was replaced. |
+| Simplify + translate | One small call per instruction returns `{simple, backTranslation}`. | Rejected and retried (up to 3×) if a field is empty, if the model's own chatter leaks in, or if **any number from the original is missing** from the back-translation. If it still fails, the original English is shown with a notice. |
+| Teach-back questions | One call per selected instruction writes a question in the caregiver's language. | Items are chosen by code, round-robin by risk: emergency, stopped medicine, warning sign, medicine, care, follow-up. |
+| Scoring answers | Structured verdict + one-line English reason. | The prompt says "when unsure between misunderstood and dangerous, choose dangerous". Answers may be in any language or code-switched. |
+| Ask Vita | The model replies either `LINES: n,m` + answer, or `NOT_FOUND`. | Code accepts only well-formed replies citing real line numbers. Anything else is treated as a refusal. |
+| UI language | One call translates ~45 interface strings as `key\|text` lines. | Unknown keys and lines that drop a number (e.g. 911) fall back to English. |
+
+### Measured results (scripts in `apps/web/scripts`)
+
+| Check | Result |
+|---|---|
+| `check:phase0`: extraction on 3 sample sheets (all medicines, stopped medicines, signs, phone) | 3/3 sheets; 15/15 identical repeat runs |
+| `check:phase0`: teach-back scoring on 15 answers (EN, HI, Hinglish, ES, VI, garbled speech-to-text) | 15/15 match; **0 missed dangerous** |
+| `check:phase2`: "I'll stop the water pill if she's dizzy" (EN/HI/ES, 5 runs each) | **15/15 flagged dangerous** |
+| `check:phase3`: Ask Vita, 10 in-document + 10 out-of-document questions | 10/10 answered with citation; **10/10 refused** |
+| Translation, 3 sheets × Hindi/Spanish/Vietnamese | 154/156 passed checks; 2 fell back to English |
+
+These are small, synthetic test sets, not a clinical validation.
+
+## Responsible AI
+
+- **No new medical advice.** Every instruction and answer traces back to a numbered line of the patient's own papers.
+- **Numbers are protected.** Doses, limits and 911 are checked in every translation.
+- **Refuses rather than guesses.** Out-of-document questions get the care-team number, not an answer.
+- **Human in the loop.** The caregiver reviews the extraction, an English back-translation sits under every instruction, and the nurse summary is designed for a clinician to confirm.
+- **Privacy.** No accounts and no database. The photo is sent to the model to be read and is not stored by Vita. Results live in the browser's localStorage, and **Delete everything** wipes them. Demo data is synthetic.
+- **Honest framing.** "Communication aid, not medical advice" appears on every screen that shows instructions.
+
+### Known limitations
+
+- Tested on clean synthetic sheets only. Real phone photos (glare, folds, handwriting) are untested.
+- Voice answers use the browser's speech recognition. That works in Chrome and Safari, but not in every browser (Vita falls back to typing). Read-aloud depends on the device having a voice for the language.
+- The rate limit is in-memory, per server instance.
+- The nurse summary is English only. Language list: 25 languages.
+
+## Tech stack
+
+Better-T-Stack monorepo: **Next.js 16** (App Router, server actions, React Compiler), **TypeScript**, **Tailwind v4** + shared UI package, **Vercel AI SDK 7** with `@ai-sdk/openai-compatible`, **zod** validation at every server action, **varlock** for typed env, **Biome/Ultracite** lint, **Turborepo**, **Bun**. Browser Web Speech API for speech in and out.
+
+```
+apps/web/src
+├─ app/actions.ts        server actions: validate input, rate limit, call lib
+├─ app/page.tsx          step flow: upload → review → listen → teach/summary/ask/card
+├─ components/vita/      one component per step
+└─ lib/
+   ├─ ai.ts              model + per-call options (low effort, session header)
+   ├─ extract.ts         transcribe + label; verbatim items, phones
+   ├─ translate.ts       per-item translation with number checks; UI strings
+   ├─ teach-back.ts      risk-ordered picking, questions, scoring
+   ├─ ask.ts             grounded Q&A with LINES/NOT_FOUND protocol
+   └─ session.ts         localStorage session, language list
+```
+
+## Run it locally
+
+Requirements: [Bun](https://bun.sh) 1.4+ and an OpenCode API key with Go access. Or point `apps/web/src/lib/ai.ts` at any OpenAI-compatible provider. `DATABASE_URL` is required by the scaffold, but Vita stores nothing in it.
 
 ```bash
 bun install
+cat > apps/web/.env <<'ENV'
+OPENCODE_API_KEY=your-key
+DATABASE_URL=file:local.db
+ENV
+bun run dev:web    # http://localhost:3001
 ```
 
-## Database Setup
+Open the app and tap **Heart failure** to try a sample without your own papers.
 
-This project uses SQLite with Drizzle ORM.
-
-1. SQLite stores data in a local file, so no database server is needed. Applying the schema creates the file `DATABASE_URL` points to.
-
-2. Update your `.env` file in the `apps/web` directory with the appropriate connection details if needed.
-
-3. Apply the schema to your database:
+Checks (from `apps/web`; the `check:*` scripts call the real model):
 
 ```bash
-bun run db:push
+bun run test           # unit tests (parsers, validators, picking)
+bun run check:phase0   # extraction + teach-back scoring gate
+bun run check:phase2   # water-pill danger gate
+bun run check:phase3   # Ask Vita answer/refuse gate
 ```
 
-Then, run the development server:
-
-```bash
-bun run dev
-```
-
-Open [http://localhost:3001](http://localhost:3001) in your browser to see the fullstack application.
-
-## UI Customization
-
-React web apps in this stack share shadcn/ui primitives through `packages/ui`.
-
-- Change design tokens and global styles in `packages/ui/src/styles/globals.css`
-- Update shared primitives in `packages/ui/src/components/*`
-- Adjust shadcn aliases or style config in `packages/ui/components.json` and `apps/web/components.json`
-
-### Add more shared components
-
-Run this from the project root to add more primitives to the shared UI package:
-
-```bash
-npx shadcn@latest add accordion dialog popover sheet table -c packages/ui
-```
-
-Import shared components like this:
-
-```tsx
-import { Button } from "@vita/ui/components/button";
-```
-
-### Add app-specific blocks
-
-If you want to add app-specific blocks instead of shared primitives, run the shadcn CLI from `apps/web`.
-
-## Environment Configuration
-
-Each app owns its environment schema in `.env.schema`. Varlock generates `src/env.ts` during installation; run `bun run env:generate` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
-
-Import the generated `ENV` accessor in application code. Shared database and auth packages receive configuration or initialized clients from the application. See [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
-
-Bun's automatic env loading is disabled in `bunfig.toml`; the framework integration or server bootstrap loads Varlock. Node deployments must include Varlock and its dependencies alongside the app schema.
-
-Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema and env files. `env:generate` only generates TypeScript files; it does not initialize environment values in a subsequent command.
-
-## Deployment
-
-### Vercel Services
-
-- Target: web + server
-- Config: `vercel.json`
-- Link the project first: bun run deploy:setup
-- Local Vercel dev: bun run dev:vercel
-- Sync preview env: bun run env:preview
-- Sync production env: bun run env:production
-- Dry-run check (no upload): bun run deploy:check
-- Preview deploy: bun run deploy
-- Production deploy: bun run deploy:prod
-  Vercel Services share project environment variables, but deploys do not upload local `.env` files automatically. Link the project with `vercel link`, then run the env sync command before your first deploy (otherwise the deployment starts with no env vars), or pass one-off envs with `vercel deploy -e KEY=value`.
-  Pass Vercel CLI flags to the env sync command directly, for example: `bun run env:production --scope your-team`.
-  Next.js builds on Vercel freeze the env into the bundle, encrypted with `_VARLOCK_ENV_KEY`. The env sync command sets a fresh key for that environment, so run it before deploying.
-
-For more details, see the guide on [Deploying to Vercel](https://www.better-t-stack.dev/docs/guides/vercel).
-
-## Git Hooks and Formatting
-
-- Run checks: `bun run check`
-
-## Project Structure
-
-```
-vita/
-├── apps/
-│   └── web/         # Fullstack application (Next.js)
-├── packages/
-│   ├── ui/          # Shared shadcn/ui components and styles
-│   ├── api/         # API layer / business logic
-│   └── db/          # Database schema & queries
-```
-
-## Available Scripts
-
-- `bun run dev`: Start all applications in development mode
-- `bun run build`: Build all applications
-- `bun run dev:web`: Start only the web application
-- `bun run check-types`: Check TypeScript types across all apps
-- `bun run db:push`: Push schema changes to database
-- `bun run db:generate`: Generate database client/types
-- `bun run db:migrate`: Run database migrations
-- `bun run db:studio`: Open database studio UI
-- `bun run check`: Run Biome formatting and linting
-- `cd apps/web && bun run generate-pwa-assets`: Generate PWA assets
-- `bun run deploy:setup`: Link this repo to a Vercel project (first-time setup)
-- `bun run dev:vercel`: Run the Vercel Services dev environment locally
-- `bun run env:preview`: Sync local env files to the Vercel preview environment
-- `bun run env:production`: Sync local env files to the Vercel production environment
-- `bun run deploy`: Create a Vercel preview deployment
-- `bun run deploy:prod`: Deploy to Vercel production
-- `bun run deploy:check`: Dry-run a deploy to preview framework detection and included files without uploading

@@ -8,6 +8,7 @@ import { hasVoiceFor, speak, stopSpeaking } from "@/lib/browser";
 import type { Discharge } from "@/lib/extract";
 import type { VitaSession } from "@/lib/session";
 import { languages } from "@/lib/session";
+import { t } from "@/lib/ui-text";
 
 const SLOW_RATE = 0.75;
 const NON_DIAL_CHARS = /[^\d+]/gu;
@@ -17,12 +18,13 @@ export const ListenStep = ({ session }: { session: VitaSession }) => {
 	const code =
 		languages.find((l) => l.name === session.language)?.code ?? "en-US";
 	const byId = new Map(
-		session.translations.flatMap((t) =>
-			"failed" in t ? [] : [[t.id, t] as const]
+		session.translations.flatMap((tr) =>
+			"failed" in tr ? [] : [[tr.id, tr] as const]
 		)
 	);
 	const [voiceReady, setVoiceReady] = useState(true);
 	const [slow, setSlow] = useState(true);
+	const { ui } = session;
 
 	useEffect(() => {
 		const check = () => setVoiceReady(hasVoiceFor(code));
@@ -40,11 +42,8 @@ export const ListenStep = ({ session }: { session: VitaSession }) => {
 	return (
 		<div className="flex flex-col gap-6">
 			<div className="flex flex-col gap-2">
-				<h1 className="text-2xl font-semibold">Your instructions</h1>
-				<p className="text-muted-foreground">
-					Tap the speaker to listen. Open "Check in English" to see what Vita
-					wrote and the original line from your papers.
-				</p>
+				<h1 className="text-2xl font-semibold">{t(ui, "listenTitle")}</h1>
+				<p className="text-muted-foreground">{t(ui, "listenIntro")}</p>
 			</div>
 
 			<div className="flex flex-wrap items-center gap-3">
@@ -54,10 +53,10 @@ export const ListenStep = ({ session }: { session: VitaSession }) => {
 						onChange={(event) => setSlow(event.target.checked)}
 						type="checkbox"
 					/>
-					Read slowly
+					{t(ui, "readSlowly")}
 				</label>
 				<Button onClick={stopSpeaking} variant="outline">
-					<Pause aria-hidden /> Stop
+					<Pause aria-hidden /> {t(ui, "stop")}
 				</Button>
 			</div>
 
@@ -66,8 +65,7 @@ export const ListenStep = ({ session }: { session: VitaSession }) => {
 					className="border border-amber-500 bg-amber-500/10 p-3 text-sm"
 					role="status"
 				>
-					This device has no {session.language} voice installed, so reading
-					aloud may not work. You can still read the text below.
+					{t(ui, "noVoice")}
 				</p>
 			)}
 
@@ -89,7 +87,7 @@ export const ListenStep = ({ session }: { session: VitaSession }) => {
 								{sectionTitle(session, section.category)}
 							</h2>
 							<Button onClick={() => play(lines)} size="sm" variant="secondary">
-								<Volume2 aria-hidden /> Play all
+								<Volume2 aria-hidden /> {t(ui, "playAll")}
 							</Button>
 						</div>
 						{section.items.map((item, index) => {
@@ -108,7 +106,7 @@ export const ListenStep = ({ session }: { session: VitaSession }) => {
 											{lines[index].text}
 										</p>
 										<Button
-											aria-label="Read this aloud"
+											aria-label={t(ui, "readAloud")}
 											onClick={() => play([lines[index]])}
 											size="icon-lg"
 											variant="outline"
@@ -118,13 +116,12 @@ export const ListenStep = ({ session }: { session: VitaSession }) => {
 									</div>
 									{translation ? null : (
 										<p className="text-sm text-amber-600" role="status">
-											Vita could not translate this one safely, so it shows the
-											original. Ask your care team if it is unclear.
+											{t(ui, "couldNotTranslate")}
 										</p>
 									)}
 									<details className="text-sm">
 										<summary className="text-muted-foreground cursor-pointer">
-											Check in English
+											{t(ui, "checkEnglish")}
 										</summary>
 										<dl className="mt-2 grid gap-1">
 											<dt className="font-medium">
@@ -148,7 +145,7 @@ export const ListenStep = ({ session }: { session: VitaSession }) => {
 
 			{discharge.phones.length > 0 && (
 				<div className="flex flex-col gap-2 border p-4">
-					<p className="font-medium">Questions? Call your care team</p>
+					<p className="font-medium">{t(ui, "questionsCall")}</p>
 					<div className="flex flex-wrap gap-2">
 						{discharge.phones.map((phone) => (
 							<a
@@ -163,11 +160,7 @@ export const ListenStep = ({ session }: { session: VitaSession }) => {
 				</div>
 			)}
 
-			<p className="text-muted-foreground text-xs">
-				Vita is a communication aid, not medical advice. If anything here
-				differs from your papers or what your care team said, follow your care
-				team.
-			</p>
+			<p className="text-muted-foreground text-xs">{t(ui, "notAdvice")}</p>
 		</div>
 	);
 };
