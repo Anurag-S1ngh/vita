@@ -21,6 +21,8 @@ import { pickTeachBackItems } from "@/lib/teach-back";
 import type { UiTranslations } from "@/lib/ui-text";
 import { t } from "@/lib/ui-text";
 
+const QUESTIONS_TIMEOUT_MS = 45_000;
+
 interface TeachStepProps {
 	onChange: (patch: Partial<VitaSession>) => void;
 	session: VitaSession;
@@ -39,18 +41,37 @@ const ErrorBox = ({ message }: { message: string }) => (
 const LoadQuestions = ({ session, onChange }: TeachStepProps) => {
 	const { ui } = session;
 	const [error, setError] = useState<string | null>(null);
+	const [attempt, setAttempt] = useState(0);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: mounted only while questions are missing; must run once
+	// biome-ignore lint/correctness/useExhaustiveDependencies: re-runs only when the user retries
 	useEffect(() => {
 		const picked = pickTeachBackItems((session.discharge as Discharge).items);
-		prepareQuestions({
-			items: picked.map((p) => ({ id: p.id, text: withAction(p) })),
-			language: session.language,
-			sessionId: session.id,
-		}).then((result) =>
-			result.ok ? onChange({ questions: result.data }) : setError(result.error)
+		// A request lost in transit never settles; time out so the user can retry.
+		const timeout = new Promise<never>((_, reject) =>
+			setTimeout(() => reject(new Error("timeout")), QUESTIONS_TIMEOUT_MS)
 		);
-	}, []);
+		Promise.race([
+			prepareQuestions({
+				items: picked.map((p) => ({ id: p.id, text: withAction(p) })),
+				language: session.language,
+				sessionId: session.id,
+			}),
+			timeout,
+		])
+			.then((result) =>
+				result.ok
+					? onChange({ questions: result.data })
+					: setError(result.error)
+			)
+			.catch(() =>
+				setError("Could not prepare the questions. Please try again.")
+			);
+	}, [attempt]);
+
+	const retry = () => {
+		setError(null);
+		setAttempt(attempt + 1);
+	};
 
 	return (
 		<div
@@ -58,7 +79,10 @@ const LoadQuestions = ({ session, onChange }: TeachStepProps) => {
 			className="flex flex-col items-center gap-3 py-20 text-center"
 		>
 			{error ? (
-				<ErrorBox message={error} />
+				<>
+					<ErrorBox message={error} />
+					<Button onClick={retry}>{t(ui, "tryAgain")}</Button>
+				</>
 			) : (
 				<>
 					<Loader2 aria-hidden className="size-8 animate-spin" />

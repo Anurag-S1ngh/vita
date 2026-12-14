@@ -10,3 +10,11 @@
 local.db
 local.db-*
 .alchemy/
+
+# Build inputs only: Vercel installs and builds remotely
+node_modules
+**/node_modules
+**/.next
+**/.turbo
+**/tsconfig.tsbuildinfo
+docs/screenshots
