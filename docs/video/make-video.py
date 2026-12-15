@@ -1,23 +1,33 @@
 """Draft demo video from the app screenshots: captions + macOS `say` voice-over.
 Usage: python3 make-video.py <screenshots dir> <work dir> <output.mp4>
-Needs: Pillow, ffmpeg, macOS `say`."""
+Needs: Pillow, ffmpeg, macOS `say`. Fonts (OFL) are in ./fonts."""
 import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 SHOTS, WORK, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 WORK.mkdir(parents=True, exist_ok=True)
 W, H = 1920, 1080
-BG = (12, 12, 14)
-ACCENT = (220, 38, 38)
+# The app's palette: cream paper, espresso ink, taupe secondary text.
+PAPER = (250, 246, 240)
+BAND = (243, 239, 231)
+INK = (43, 24, 10)
+TAUPE = (138, 124, 112)
+DANGER = (180, 35, 24)
 VOICE = "Ava (Premium)"
-FONT = "/System/Library/Fonts/HelveticaNeue.ttc"
+FONTS = Path(__file__).parent / "fonts"
 
 
-def font(size, bold=False):
-    return ImageFont.truetype(FONT, size, index=1 if bold else 0)
+def serif(size):
+    return ImageFont.truetype(str(FONTS / "Halant-Regular.ttf"), size)
+
+
+def sans(size, weight=400):
+    fnt = ImageFont.truetype(str(FONTS / "Geist.ttf"), size)
+    fnt.set_variation_by_axes([weight])
+    return fnt
 
 
 def wrap(draw, text, fnt, width):
@@ -34,31 +44,37 @@ def wrap(draw, text, fnt, width):
 
 
 def card(title, lines, subtitle=None):
-    img = Image.new("RGB", (W, H), BG)
+    img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
-    d.text((140, 200), title, font=font(110, True), fill="white")
-    y = 360
+    d.text((160, 170), title, font=serif(150), fill=INK)
+    y = 400
     if subtitle:
-        d.text((140, y), subtitle, font=font(48), fill=(170, 170, 175))
-        y += 120
+        d.text((160, y), subtitle, font=sans(50), fill=TAUPE)
+        y += 130
     for line in lines:
-        d.rectangle((140, y + 14, 152, y + 46), fill=ACCENT)
-        d.text((180, y), line, font=font(46), fill="white")
-        y += 84
+        d.ellipse((160, y + 22, 176, y + 38), fill=INK)
+        d.text((204, y), line, font=sans(46, 500), fill=INK)
+        y += 82
     return img
 
 
 def shot(name, caption):
-    img = Image.new("RGB", (W, H), BG)
+    img = Image.new("RGB", (W, H), PAPER)
     s = Image.open(SHOTS / name).convert("RGB")
-    s.thumbnail((W - 160, H - 230))
-    img.paste(s, ((W - s.width) // 2, 40))
+    s.thumbnail((W - 200, H - 250))
+    x, y = (W - s.width) // 2, 40
+    # Soft shadow, then the screenshot with rounded corners.
+    shadow = Image.new("L", img.size, 0)
+    ImageDraw.Draw(shadow).rounded_rectangle((x, y + 14, x + s.width, y + s.height + 14), 28, fill=60)
+    img.paste((214, 204, 192), mask=shadow.filter(ImageFilter.GaussianBlur(24)))
+    mask = Image.new("L", s.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, s.width, s.height), 24, fill=255)
+    img.paste(s, (x, y), mask)
     d = ImageDraw.Draw(img)
-    d.rectangle((0, H - 170, W, H), fill=(24, 24, 28))
-    d.rectangle((0, H - 170, 10, H), fill=ACCENT)
-    fnt = font(44)
-    for i, line in enumerate(wrap(d, caption, fnt, W - 160)[:2]):
-        d.text((80, H - 145 + i * 58), line, font=fnt, fill="white")
+    d.rectangle((0, H - 170, W, H), fill=BAND)
+    fnt = sans(44, 500)
+    for i, line in enumerate(wrap(d, caption, fnt, W - 200)[:2]):
+        d.text((100, H - 140 + i * 58), line, font=fnt, fill=INK)
     return img
 
 
@@ -75,15 +91,15 @@ scenes = [
     (shot("04-check-in-english.png", "\"Check in English\": a back-translation and the original line, so anyone can verify."),
      "Under every card, Check in English shows a back translation and the original line, so a nurse or family member can verify it. Any translation that drops a dose or a number is rejected automatically."),
     (shot("05-teach-question.png", "Teach-back: answer in your own words, by voice or text."),
-     "Now the key step. Vita checks understanding the way nurses do, with teach-back. It asks about the riskiest instructions first. Here the caregiver says she would stop the water pill if her mother feels dizzy."),
+     "Now the key step. Vita checks understanding the way nurses do, with teach-back. It asks about the riskiest instructions first: what will you do if she has trouble breathing, especially lying down? The caregiver answers that she will wait until tomorrow and not call anyone."),
     (shot("06-teach-danger.png", "A dangerous answer is caught on the spot — with the correct instruction and a call button."),
-     "That answer could put her back in the emergency room. Vita catches it immediately, replays the correct instruction, and puts the care team's number one tap away."),
+     "That is an emergency warning sign, and waiting could be deadly. Vita catches it immediately, replays the correct instruction, call 911, and puts the care team's number one tap away."),
     (shot("06b-teach-understood.png", "Try again: now it's right."),
-     "She tries again, and this time she has it right."),
+     "She tries again: call 911 right away. This time she has it right."),
     (shot("07-nurse-summary.png", "A one-page English summary for the nurse — including the dangerous first answer."),
      "The nurse gets a one page summary in English, including the dangerous first answer, so nothing slips through."),
     (shot("08-ask-vita.png", "Ask Vita answers only from the papers, cites the line — or refuses and gives the number."),
-     "At home, the family can ask questions. Vita answers only from the discharge papers and cites the line. Asked about ibuprofen, which the papers don't mention, it refuses to guess and shows the care team's number."),
+     "At home, the family can ask questions. Vita answers only from the discharge papers and cites the line. Asked how much furosemide to take, it answers 40 milligrams every morning and points to line 8. Asked whether she can eat chocolate at Christmas, which the papers don't cover, it refuses to guess and shows the care team's number."),
     (shot("09-fridge-card.png", "A printable fridge card in the caregiver's language."),
      "And they can print a fridge card in their own language, with emergency signs, medicines, and phone numbers."),
     (card("Built to be safe", [
