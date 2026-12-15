@@ -22,20 +22,71 @@ export const shrinkImage = async (file: Blob): Promise<Blob> => {
 	}
 };
 
-export const hasVoiceFor = (code: string) => {
-	const [prefix] = code.split("-");
-	return speechSynthesis.getVoices().some((v) => v.lang.startsWith(prefix));
+const VOICES_TIMEOUT_MS = 1500;
+
+interface VoiceLike {
+	lang: string;
+	localService: boolean;
+}
+
+const normLang = (lang: string) => lang.toLowerCase().replace("_", "-");
+
+/**
+ * Best voice for a BCP-47 code: exact language-region match first, then the
+ * same language in another region; on-device voices before network ones,
+ * which can fail silently. Null if the device has no voice for the language.
+ */
+export const pickVoice = <V extends VoiceLike>(
+	voices: readonly V[],
+	code: string
+): V | null => {
+	const want = normLang(code);
+	const [base] = want.split("-");
+	const best = (list: V[]) => list.find((v) => v.localService) ?? list[0];
+	return (
+		best(voices.filter((v) => normLang(v.lang) === want)) ??
+		best(voices.filter((v) => normLang(v.lang).split("-")[0] === base)) ??
+		null
+	);
 };
 
-/** Queue texts to be spoken in order, replacing anything already playing. */
-export const speak = (
+export const hasVoiceFor = (code: string) =>
+	pickVoice(speechSynthesis.getVoices(), code) !== null;
+
+/** Chrome fills the voice list asynchronously; wait briefly for it. */
+const loadVoices = () => {
+	const now = speechSynthesis.getVoices();
+	if (now.length > 0) {
+		return Promise.resolve(now);
+	}
+	return new Promise<SpeechSynthesisVoice[]>((resolve) => {
+		const done = () => {
+			speechSynthesis.removeEventListener("voiceschanged", done);
+			resolve(speechSynthesis.getVoices());
+		};
+		speechSynthesis.addEventListener("voiceschanged", done);
+		setTimeout(done, VOICES_TIMEOUT_MS);
+	});
+};
+
+/**
+ * Queue texts to be spoken in order, replacing anything already playing.
+ * The voice is chosen explicitly: with only `lang` set, Chrome often falls
+ * back to the default (English) voice, which mangles Hindi and other scripts.
+ */
+export const speak = async (
 	lines: { text: string; lang: string }[],
 	rate: number
 ) => {
 	speechSynthesis.cancel();
+	const voices = await loadVoices();
 	for (const { text, lang } of lines) {
 		const utterance = new SpeechSynthesisUtterance(text);
-		utterance.lang = lang;
+		const voice = pickVoice(voices, lang);
+		utterance.lang = voice?.lang ?? lang;
+		if (voice) {
+			utterance.voice = voice;
+		}
 		utterance.rate = rate;
 		speechSynthesis.speak(utterance);
 	}
