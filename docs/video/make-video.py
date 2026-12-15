@@ -95,7 +95,7 @@ scenes = [
         "18 of 18 simulated phone photos read correctly",
     ]),
      "Under the hood, the AI reads and explains, and code checks its work. Instructions and phone numbers are copied word for word. Translations can't change a number. In our tests, no dangerous answer was missed, every out of document question was refused, and every simulated phone photo was read correctly, including the exact doses."),
-    (card("Vita", ["vita-henna.vercel.app", "github.com/Anurag-S1ngh/vita"], "Understand before you go home."),
+    (card("Vita", ["getvita.vercel.app", "github.com/Anurag-S1ngh/vita"], "Understand before you go home."),
      "Vita. Understand before you go home."),
 ]
 

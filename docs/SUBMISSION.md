@@ -43,7 +43,7 @@ These are small synthetic test sets, not clinical validation.
 
 ## 4. Working demo
 
-- Live app: https://vita-henna.vercel.app
+- Live app: https://getvita.vercel.app
 - No account needed. On the start screen, tap **Heart failure** to load a synthetic discharge sheet.
 - Suggested path: choose a language → listen → **Check my understanding** → on the water-pill question answer _"I'll stop the water pill if she feels dizzy"_ → see the danger alert → **Ask a question**: "Can she take ibuprofen?" → see the refusal → **Fridge card**.
 
