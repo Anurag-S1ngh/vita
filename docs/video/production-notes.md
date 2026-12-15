@@ -39,7 +39,11 @@ the papers, cited by line, or refused.
 - Measured on small synthetic test sets (scripts in `apps/web/scripts/`):
   15/15 dangerous water-pill answers flagged in EN/HI/ES; 10/10
   off-the-document questions refused; 18/18 simulated phone photos read with
-  exact doses. Say "in our tests — small, synthetic ones" when quoting these.
+  exact doses. When quoting these, say "on our small test sets" and add that
+  it isn't clinical validation — the script does this out loud.
+- Known honesty beats worth keeping in the cut: the review screen exists
+  because extraction isn't perfect, some translations fall back to English
+  (154/156 passed in testing), and the sample patient is synthetic.
 
 ## Pronunciation
 - furosemide: "fyur-OH-seh-mide"
@@ -48,10 +52,13 @@ the papers, cited by line, or refused.
 - AHRQ: not spoken in the video; if used, "A-H-R-Q"
 
 ## Tone and pacing
-Calm, plain, first person ("we built"). No hype words. Speak at ~145 words
-per minute; pause half a second after "you get it wrong", two seconds after
-the danger card appears, and before "Vita isn't medical advice". The close
-should sound like relief, not like a sales line.
+Calm, plain, honest — like a student explaining what they built and what it
+can't do. First person, present tense. No hype words anywhere. Speak at ~145
+words per minute. Small pauses: half a second after "you do your best",
+two seconds of silence while the danger card is on screen, and a beat before
+"Vita isn't medical advice". Admit the limits out loud ("it doesn't always
+get everything", "we know that isn't proof") in a matter-of-fact way, not
+apologetically. The close should sound like relief, not like a sales line.
 
 ## Music and sound design
 - One quiet piano or soft-nylon loop, ~60 BPM, ducked −14 dB under narration.
