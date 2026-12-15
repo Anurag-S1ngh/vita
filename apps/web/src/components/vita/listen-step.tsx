@@ -11,7 +11,7 @@ import {
 	PageIntro,
 	PhoneLink,
 } from "@/components/vita/ui";
-import { hasVoiceFor, speak, stopSpeaking } from "@/lib/browser";
+import { canSpeak, speak, stopSpeaking } from "@/lib/browser";
 import type { Discharge } from "@/lib/extract";
 import type { VitaSession } from "@/lib/session";
 import { languages } from "@/lib/session";
@@ -32,18 +32,33 @@ export const ListenStep = ({ session }: { session: VitaSession }) => {
 	const [slow, setSlow] = useState(true);
 	const { ui } = session;
 
+	// Text in the caregiver's language, used to check that a voice can really read it.
+	const sample = session.translations.find(
+		(tr) => !("failed" in tr || tr.id.startsWith("section:"))
+	);
+	const sampleText = sample && !("failed" in sample) ? sample.simple : "";
+
 	useEffect(() => {
-		const check = () => setVoiceReady(hasVoiceFor(code));
-		check();
-		speechSynthesis.addEventListener("voiceschanged", check);
+		let live = true;
+		if (sampleText) {
+			canSpeak(code, sampleText).then((ok) => {
+				if (live) {
+					setVoiceReady(ok);
+				}
+			});
+		}
 		return () => {
-			speechSynthesis.removeEventListener("voiceschanged", check);
+			live = false;
 			stopSpeaking();
 		};
-	}, [code]);
+	}, [code, sampleText]);
 
-	const play = (lines: { text: string; lang: string }[]) =>
-		speak(lines, slow ? SLOW_RATE : 1);
+	const play = async (lines: { text: string; lang: string }[]) => {
+		const ok = await speak(lines, slow ? SLOW_RATE : 1);
+		if (!ok) {
+			setVoiceReady(false);
+		}
+	};
 
 	return (
 		<div className="flex flex-col gap-10">

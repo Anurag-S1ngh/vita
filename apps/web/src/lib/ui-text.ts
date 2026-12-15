@@ -11,7 +11,7 @@ export const uiText = {
 	readAloud: "Read this aloud",
 	checkEnglish: "Check in English",
 	noVoice:
-		"This device has no voice for this language, so reading aloud may not work. You can still read the text.",
+		"This browser can't read this language aloud on this device. You can still read the text, or try another browser or a phone.",
 	couldNotTranslate:
 		"Vita could not translate this one safely, so it shows the original. Ask your care team if it is unclear.",
 	questionsCall: "Questions? Call your care team",
